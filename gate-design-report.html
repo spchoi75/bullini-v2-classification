@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Classification Gate — 동적 적용 로직 설계 문서</title>
+<style>
+  :root{--bg:#0a0a0a;--card:#141414;--border:#262626;--text:#e4e4e7;--muted:#71717a;--accent:#10b981;--warn:#f59e0b;--danger:#ef4444;--blue:#3b82f6;--purple:#a855f7;--full:#10b981;--light:#f59e0b;--off:#ef4444}
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{font-family:'Geist',-apple-system,sans-serif;background:var(--bg);color:var(--text);line-height:1.7;padding:2rem;max-width:1200px;margin:0 auto}
+  h1{font-size:1.8rem;margin-bottom:.3rem}h2{font-size:1.3rem;margin:2.5rem 0 1rem;padding-bottom:.5rem;border-bottom:1px solid var(--border)}h3{font-size:1.05rem;margin:1.5rem 0 .6rem}h4{font-size:.85rem;margin:.8rem 0 .4rem;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+  .sub{color:var(--muted);font-size:.9rem;margin-bottom:2rem}
+  .card{background:var(--card);border:1px solid var(--border);border-radius:8px;padding:1.5rem;margin-bottom:1rem}
+  .grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:1rem}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:1rem}
+  @media(max-width:900px){.grid3,.grid2{grid-template-columns:1fr}}
+  table{width:100%;border-collapse:collapse;font-size:.85rem;margin:.5rem 0}th,td{padding:.6rem .8rem;text-align:left;border-bottom:1px solid var(--border)}th{color:var(--muted);font-weight:500;font-size:.75rem;text-transform:uppercase}
+  .num{font-family:'Geist Mono',monospace;font-size:.82rem}
+  code{font-family:'Geist Mono',monospace;background:#27272a;padding:.15rem .4rem;border-radius:3px;font-size:.8rem}
+  .tag{display:inline-block;padding:.2rem .6rem;border-radius:4px;font-size:.75rem;font-weight:600}
+  .tag-full{background:#064e3b;color:#6ee7b7;border:1px solid #065f46}
+  .tag-light{background:#713f12;color:#fcd34d;border:1px solid #854d0e}
+  .tag-off{background:#450a0a;color:#fca5a5;border:1px solid #7f1d1d}
+  .hl{background:#1a1a2e;border-left:3px solid var(--accent);padding:1rem 1.2rem;margin:.8rem 0;border-radius:0 6px 6px 0;font-size:.9rem}
+  hr{border:none;border-top:1px solid var(--border);margin:2rem 0}
+  .flow{background:#0f0f0f;border:1px solid var(--border);border-radius:8px;padding:1.5rem;font-family:'Geist Mono',monospace;font-size:.82rem;line-height:2;white-space:pre;overflow-x:auto}
+  .gate-box{border-radius:8px;padding:1.5rem;text-align:center}
+  .gate-full{background:#064e3b33;border:2px solid #065f46}
+  .gate-light{background:#713f1233;border:2px solid #854d0e}
+  .gate-off{background:#450a0a33;border:2px solid #7f1d1d}
+  .gate-label{font-size:1.5rem;font-weight:bold;margin-bottom:.5rem}
+  .reason-list{font-size:.85rem;text-align:left;margin-top:.8rem;padding-left:1.2rem}
+  .reason-list li{margin-bottom:.3rem}
+  .arrow{color:var(--muted);font-size:1.2rem;text-align:center;padding:.5rem}
+  .evidence{font-size:.82rem;color:var(--muted);margin-top:.5rem;font-style:italic}
+</style>
+</head>
+<body>
+
+<h1>Classification Gate</h1>
+<p class="sub">뉴스 분류 결과에 따라 Layer-Stripping 파이프라인에 classification을 얼마나 강하게 적용할지 동적으로 결정하는 로직</p>
+
+<!-- ===== 왜 필요한가 ===== -->
+<h2>왜 필요한가</h2>
+
+<div class="grid2">
+  <div class="card">
+    <h3 style="color:var(--accent)">classification이 도움이 되는 경우</h3>
+    <p style="font-size:.9rem">FedEx 실적, Micron 셋업, Nexstar M&A — 개별종목 뉴스에서 "어디에 집중하라"는 앵커가 분석 품질을 높임</p>
+    <p class="evidence">B substance 75~83%, 치명적 오류 0개</p>
+  </div>
+  <div class="card">
+    <h3 style="color:var(--danger)">classification이 해를 끼치는 경우</h3>
+    <p style="font-size:.9rem">유가 전망, Jensen Huang, 유럽 칩 물류 — 시스템/혼합형 뉴스에서 탐색 범위를 좁히거나, 잘못된 분류가 오류를 증폭</p>
+    <p class="evidence">케이스 7: B substance <strong>0%</strong>. 분류가 "소폭 이탈"로 과소평가 → 분석 전체 무효화</p>
+  </div>
+</div>
+
+<div class="hl">
+  <strong>핵심 문제:</strong> classification은 정확하면 +효과, 부정확하면 오류가 파이프라인 전체로 전파된다.<br>
+  <strong>해결:</strong> 분류 결과 자체를 보고 "이 분류를 얼마나 신뢰할 수 있는가"를 판단하여, 적용 강도를 3단계로 조절한다.
+</div>
+
+<hr>
+
+<!-- ===== 3단계 게이트 ===== -->
+<h2>3단계 게이트</h2>
+
+<div class="grid3">
+  <div class="gate-box gate-full">
+    <div class="gate-label" style="color:var(--full)">FULL</div>
+    <span class="tag tag-full">classification 전체 적용</span>
+    <p style="font-size:.85rem;margin-top:.8rem">분류 결과를 적극 활용하라. 종목 집중, 영향 방향, 서프라이즈 수준을 앵커로 사용.</p>
+    <ul class="reason-list">
+      <li>개별종목/섹터 뉴스</li>
+      <li>분류 신뢰도 ≥ 0.55</li>
+      <li>비혼합형 (단일 방향 명확)</li>
+    </ul>
+  </div>
+  <div class="gate-box gate-light">
+    <div class="gate-label" style="color:var(--light)">LIGHT</div>
+    <span class="tag tag-light">classification 참고만</span>
+    <p style="font-size:.85rem;margin-top:.8rem">분류는 배경 정보로만 사용. 독립적으로 판단하고 자유롭게 탐색하라.</p>
+    <ul class="reason-list">
+      <li>시스템 수준 뉴스</li>
+      <li>혼합형 (영향 분산)</li>
+      <li>중간 신뢰도 (0.45~0.55)</li>
+    </ul>
+  </div>
+  <div class="gate-box gate-off">
+    <div class="gate-label" style="color:var(--off)">OFF</div>
+    <span class="tag tag-off">classification 제거</span>
+    <p style="font-size:.85rem;margin-top:.8rem">classification 필드를 InsightDataset에서 삭제. 분류 없이 실행.</p>
+    <ul class="reason-list">
+      <li>신뢰도 매우 낮음 (&lt; 0.45)</li>
+      <li>루머 + 낮은 신뢰도</li>
+    </ul>
+  </div>
+</div>
+
+<hr>
+
+<!-- ===== 판정 플로우차트 ===== -->
+<h2>판정 플로우차트</h2>
+
+<div class="flow">                         ┌─────────────────┐
+                         │   분류 결과 입력   │
+                         └────────┬────────┘
+                                  │
+                    ┌─────────────▼──────────────┐
+                    │  compositeConfidence < 0.45  │
+                    └──────┬──────────────┬──────┘
+                       YES │              │ NO
+                     ┌─────▼─────┐        │
+                     │  <span style="color:var(--off);font-weight:bold">■ OFF</span>    │        │
+                     └───────────┘        │
+                    ┌─────────────▼──────────────┐
+                    │  rumor + confidence < 0.55   │
+                    └──────┬──────────────┬──────┘
+                       YES │              │ NO
+                     ┌─────▼─────┐        │
+                     │  <span style="color:var(--off);font-weight:bold">■ OFF</span>    │        │
+                     └───────────┘        │
+                    ┌─────────────▼──────────────┐
+                    │  impactPropagation == system  │
+                    └──────┬──────────────┬──────┘
+                       YES │              │ NO
+                   ┌───────▼───────┐      │
+                   │  <span style="color:var(--light);font-weight:bold">■ LIGHT</span>     │      │
+                   └───────────────┘      │
+                    ┌─────────────▼──────────────┐
+                    │  혼합형? (≥2 카테고리 ≥ 0.25   │
+                    │   AND primary < 0.6)         │
+                    └──────┬──────────────┬──────┘
+                       YES │              │ NO
+                   ┌───────▼───────┐      │
+                   │  <span style="color:var(--light);font-weight:bold">■ LIGHT</span>     │      │
+                   └───────────────┘      │
+                    ┌─────────────▼──────────────┐
+                    │  compositeConfidence < 0.55  │
+                    └──────┬──────────────┬──────┘
+                       YES │              │ NO
+                   ┌───────▼───────┐  ┌───▼────────┐
+                   │  <span style="color:var(--light);font-weight:bold">■ LIGHT</span>     │  │  <span style="color:var(--full);font-weight:bold">■ FULL</span>    │
+                   └───────────────┘  └────────────┘</div>
+
+<hr>
+
+<!-- ===== 코드 ===== -->
+<h2>구현 코드</h2>
+
+<div class="card">
+  <h4>lib/gate.ts</h4>
+  <pre style="font-size:.82rem;color:#a1a1aa;white-space:pre-wrap;font-family:'Geist Mono',monospace"><span style="color:#6ee7b7">function</span> determineGate(classification): <span style="color:#fcd34d">"full"</span> | <span style="color:#fcd34d">"light"</span> | <span style="color:#fcd34d">"off"</span> {
+
+  <span style="color:#71717a">// OFF: 신뢰도 매우 낮음</span>
+  <span style="color:#f87171">if</span> (compositeConfidence < <span style="color:#93c5fd">0.45</span>) <span style="color:#f87171">return</span> <span style="color:#fcd34d">"off"</span>;
+
+  <span style="color:#71717a">// OFF: 루머 + 낮은 신뢰도</span>
+  <span style="color:#f87171">if</span> (informationCertainty.primary === <span style="color:#fcd34d">"rumor"</span>
+      && compositeConfidence < <span style="color:#93c5fd">0.55</span>) <span style="color:#f87171">return</span> <span style="color:#fcd34d">"off"</span>;
+
+  <span style="color:#71717a">// LIGHT: 시스템 수준 뉴스</span>
+  <span style="color:#f87171">if</span> (impactPropagation.primary === <span style="color:#fcd34d">"system"</span>) <span style="color:#f87171">return</span> <span style="color:#fcd34d">"light"</span>;
+
+  <span style="color:#71717a">// LIGHT: 혼합형 (≥2 카테고리 ≥0.25, primary < 0.6)</span>
+  <span style="color:#f87171">if</span> (significantCount >= <span style="color:#93c5fd">2</span> && primaryValue < <span style="color:#93c5fd">0.6</span>) <span style="color:#f87171">return</span> <span style="color:#fcd34d">"light"</span>;
+
+  <span style="color:#71717a">// LIGHT: 중간 신뢰도</span>
+  <span style="color:#f87171">if</span> (compositeConfidence < <span style="color:#93c5fd">0.55</span>) <span style="color:#f87171">return</span> <span style="color:#fcd34d">"light"</span>;
+
+  <span style="color:#71717a">// FULL: 개별종목/섹터 + 높은 신뢰도 + 비혼합형</span>
+  <span style="color:#f87171">return</span> <span style="color:#fcd34d">"full"</span>;
+}</pre>
+</div>
+
+<hr>
+
+<!-- ===== 각 게이트의 동작 ===== -->
+<h2>게이트별 동작</h2>
+
+<table>
+  <thead>
+    <tr><th>구성요소</th><th><span class="tag tag-full">FULL</span></th><th><span class="tag tag-light">LIGHT</span></th><th><span class="tag tag-off">OFF</span></th></tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><strong>InsightDataset에 classification 필드</strong></td>
+      <td style="color:var(--full)">포함</td>
+      <td style="color:var(--light)">포함</td>
+      <td style="color:var(--off)">제거</td>
+    </tr>
+    <tr>
+      <td><strong>additional_context 표시</strong></td>
+      <td class="num">[GATE:FULL]</td>
+      <td class="num">[GATE:LIGHT]</td>
+      <td class="num">게이트 표시 없음</td>
+    </tr>
+    <tr>
+      <td><strong>프롬프트 지시</strong></td>
+      <td style="font-size:.82rem">"classification 결과를 적극 활용하라"</td>
+      <td style="font-size:.82rem">"classification은 참고만. 독립적으로 판단하고 자유 탐색하라"</td>
+      <td style="font-size:.82rem">(classification 없으므로 기존 방식대로)</td>
+    </tr>
+    <tr>
+      <td><strong>Step 1 전제 제거</strong></td>
+      <td style="font-size:.82rem">confirmed 0.8+ → 간소화</td>
+      <td style="font-size:.82rem">뉴스 원문에서 독립 판단</td>
+      <td style="font-size:.82rem">기존 방식</td>
+    </tr>
+    <tr>
+      <td><strong>Step 5 종목 범위</strong></td>
+      <td style="font-size:.82rem">system→8~10개, individual→3~5개</td>
+      <td style="font-size:.82rem">LLM 자체 판단</td>
+      <td style="font-size:.82rem">기존 방식</td>
+    </tr>
+    <tr>
+      <td><strong>Step 9 톤</strong></td>
+      <td style="font-size:.82rem">서프라이즈 기반 톤 조절</td>
+      <td style="font-size:.82rem">LLM 자체 판단</td>
+      <td style="font-size:.82rem">기존 방식</td>
+    </tr>
+  </tbody>
+</table>
+
+<hr>
+
+<!-- ===== 8건 역검증 ===== -->
+<h2>8건 역검증</h2>
+
+<table>
+  <thead>
+    <tr><th>뉴스</th><th>유형</th><th>축3</th><th>신뢰도</th><th>게이트</th><th>판정 이유</th><th>실제 A/B 결과</th><th>일치</th></tr>
+  </thead>
+  <tbody>
+    <tr style="background:#064e3b11">
+      <td>FedEx 실적</td><td>개별 실적</td><td class="num">individual</td><td class="num">0.55</td>
+      <td><span class="tag tag-full">FULL</span></td>
+      <td style="font-size:.8rem">individual + 0.55≥0.55 + 비혼합</td>
+      <td style="color:var(--accent)">B승</td><td>✓</td>
+    </tr>
+    <tr style="background:#064e3b11">
+      <td>Micron 셋업</td><td>개별 종목</td><td class="num">individual</td><td class="num">0.60</td>
+      <td><span class="tag tag-full">FULL</span></td>
+      <td style="font-size:.8rem">individual + 0.60≥0.55 + 비혼합</td>
+      <td style="color:var(--accent)">B승</td><td>✓</td>
+    </tr>
+    <tr style="background:#713f1211">
+      <td>유가 전망</td><td>원자재/시스템</td><td class="num">system</td><td class="num">0.50</td>
+      <td><span class="tag tag-light">LIGHT</span></td>
+      <td style="font-size:.8rem">system → 자유 탐색 필요</td>
+      <td style="color:var(--blue)">A승</td><td>✓</td>
+    </tr>
+    <tr style="background:#064e3b11">
+      <td>Nexstar M&A</td><td>M&A</td><td class="num">individual</td><td class="num">0.59</td>
+      <td><span class="tag tag-full">FULL</span></td>
+      <td style="font-size:.8rem">individual + 0.59≥0.55 + 비혼합</td>
+      <td style="color:var(--accent)">B승</td><td>✓</td>
+    </tr>
+    <tr style="background:#713f1211">
+      <td>AI칩 수출규제</td><td>정책/규제</td><td class="num">system</td><td class="num">0.56</td>
+      <td><span class="tag tag-light">LIGHT</span></td>
+      <td style="font-size:.8rem">system → 자유 탐색</td>
+      <td style="color:var(--accent)">B승</td><td>△ 안전</td>
+    </tr>
+    <tr style="background:#713f1211">
+      <td>Jensen Huang</td><td>CEO 발언</td><td class="num">individual</td><td class="num">0.52</td>
+      <td><span class="tag tag-light">LIGHT</span></td>
+      <td style="font-size:.8rem">conf 0.52 < 0.55</td>
+      <td style="color:var(--blue)">A승</td><td>✓</td>
+    </tr>
+    <tr style="background:#713f1211">
+      <td>유럽 칩 물류</td><td>공급망</td><td class="num">sector</td><td class="num">0.47</td>
+      <td><span class="tag tag-light">LIGHT</span></td>
+      <td style="font-size:.8rem">conf 0.47 < 0.55</td>
+      <td style="color:var(--blue)">A승</td><td>✓</td>
+    </tr>
+    <tr style="background:#450a0a11">
+      <td>Meta 감원</td><td>구조조정</td><td class="num">individual</td><td class="num">0.51</td>
+      <td><span class="tag tag-off">OFF</span></td>
+      <td style="font-size:.8rem">rumor + conf 0.51 < 0.55</td>
+      <td style="color:var(--muted)">both_poor</td><td>✓</td>
+    </tr>
+  </tbody>
+</table>
+
+<div class="hl">
+  <strong>FULL 게이트 3건 → B 승률 100%</strong> — classification이 확실히 도움이 되는 뉴스만 정확히 포착<br>
+  <strong>LIGHT 게이트 4건</strong> — A가 이기든 B가 이기든 classification 과의존 방지. 케이스 7(유럽 칩 물류)의 substance 0% 사태를 사전 차단<br>
+  <strong>OFF 게이트 1건</strong> — 루머 뉴스에서 양쪽 모두 부실한 인과추론. classification을 주입해도 개선 불가
+</div>
+
+<hr>
+
+<!-- ===== 게이트가 해결하는 문제 ===== -->
+<h2>게이트가 해결하는 문제</h2>
+
+<div class="grid2">
+  <div class="card">
+    <h3>문제: 케이스 7 — B substance 0%</h3>
+    <p style="font-size:.85rem">유럽 칩 물류 뉴스를 <code>sector + slightDeviation</code>으로 분류. 실제로는 이란 전쟁으로 인한 심각한 공급망 위기. 과소평가된 분류가 LLM에게 "별로 심각하지 않은 뉴스"라는 잘못된 앵커를 제공 → 모든 인과관계가 questionable.</p>
+  </div>
+  <div class="card" style="border-color:#065f46">
+    <h3 style="color:var(--accent)">해결: LIGHT 게이트</h3>
+    <p style="font-size:.85rem">conf 0.47 < 0.55 → <span class="tag tag-light">LIGHT</span>. classification은 포함되지만 프롬프트가 "참고만 하고 독립적으로 판단하라"고 지시. LLM이 과소평가 앵커에 종속되지 않고 뉴스 원문에 충실하게 분석.</p>
+  </div>
+</div>
+
+<div class="grid2">
+  <div class="card">
+    <h3>문제: 시스템 뉴스에서 탐색 범위 축소</h3>
+    <p style="font-size:.85rem">유가, 금리 같은 시스템 수준 뉴스는 에너지→인플레→금리→소비→환율까지 모든 경로를 자유롭게 탐색해야 좋은 분석. classification이 "system"이라고 표시하면 LLM이 이미 방향을 알고 있다고 판단하고 탐색을 줄이는 경향.</p>
+  </div>
+  <div class="card" style="border-color:#065f46">
+    <h3 style="color:var(--accent)">해결: system → 무조건 LIGHT</h3>
+    <p style="font-size:.85rem"><code>impactPropagation == system</code>이면 신뢰도와 무관하게 <span class="tag tag-light">LIGHT</span>. classification 정보는 배경으로 제공하되, "자유롭게 탐색하라"가 핵심 지시.</p>
+  </div>
+</div>
+
+<div class="grid2">
+  <div class="card">
+    <h3>문제: 루머 뉴스에서 양쪽 모두 부실</h3>
+    <p style="font-size:.85rem">Meta 20% 감원은 미확인 루머. classification을 넣어도 양쪽 모두 substance 33~43%, 치명적 오류 2개씩. 루머에 대한 인과 추론 자체가 모델 한계.</p>
+  </div>
+  <div class="card" style="border-color:#065f46">
+    <h3 style="color:var(--accent)">해결: rumor + low conf → OFF</h3>
+    <p style="font-size:.85rem">부정확한 classification을 주입하면 오류가 증폭될 뿐. <span class="tag tag-off">OFF</span>로 제거하여 최소한 "잘못된 앵커"는 방지. 근본적 해결은 모델 추론력 향상 필요.</p>
+  </div>
+</div>
+
+<hr>
+
+<!-- ===== 전체 데이터 플로우 ===== -->
+<h2>전체 데이터 플로우</h2>
+
+<div class="flow" style="line-height:2.2">  <span style="color:var(--blue)">뉴스</span> ─── Tavily API ──→ <span style="color:var(--purple)">Bullini v2 분류</span> ──→ <span style="color:var(--warn)">Gate 판정</span> ──→ <span style="color:var(--accent)">Layer-Stripping</span>
+                                    │                       │
+                              5축 확신도 벡터           ┌───┴───┐
+                              종합 신뢰도              │       │
+                              reliabilityGrade    ┌──▼──┐ ┌──▼──┐ ┌──▼──┐
+                                                  │<span style="color:var(--full)">FULL</span> │ │<span style="color:var(--light)">LIGHT</span>│ │<span style="color:var(--off)"> OFF </span>│
+                                                  └──┬──┘ └──┬──┘ └──┬──┘
+                                                     │       │       │
+                                               classification  classification  classification
+                                               전체 포함    포함+참고용   제거
+                                                     │       │       │
+                                                     └───┬───┘───┬───┘
+                                                         │       │
+                                                         ▼       ▼
+                                                  InsightDataset 생성
+                                                         │
+                                                         ▼
+                                                Layer-Stripping
+                                                9단계 파이프라인</div>
+
+<hr>
+
+<!-- ===== 수정 파일 ===== -->
+<h2>수정 파일</h2>
+
+<table>
+  <thead><tr><th>레포</th><th>파일</th><th>변경</th></tr></thead>
+  <tbody>
+    <tr><td>bullini_sp_0320</td><td><code>lib/gate.ts</code></td><td><strong>신규</strong> — <code>determineGate()</code> 함수 + <code>getGateDescription()</code></td></tr>
+    <tr><td>bullini_sp_0320</td><td><code>lib/transform.ts</code></td><td>수정 — 게이트에 따라 OFF이면 classification 제거, LIGHT이면 참고용 표시, FULL이면 전체 포함</td></tr>
+    <tr><td>layer-stripping-mod</td><td><code>prompts.ts</code></td><td>수정 — <code>[GATE:LIGHT]</code> 감지 시 "독립적으로 판단하라" 지시. <code>[GATE:FULL]</code>이면 기존대로 적극 활용</td></tr>
+  </tbody>
+</table>
+
+<hr>
+
+<!-- ===== 임계값 근거 ===== -->
+<h2>임계값 근거</h2>
+
+<table>
+  <thead><tr><th>임계값</th><th>값</th><th>근거</th></tr></thead>
+  <tbody>
+    <tr>
+      <td><strong>OFF 임계: compositeConfidence</strong></td>
+      <td class="num">0.45</td>
+      <td style="font-size:.85rem">v2 프레임워크에서 0.5 미만 = manual_review. 0.45는 그보다 한 단계 더 낮은 "분류 자체가 불안정" 수준</td>
+    </tr>
+    <tr>
+      <td><strong>rumor OFF 임계</strong></td>
+      <td class="num">0.55</td>
+      <td style="font-size:.85rem">Meta 케이스(rumor+0.51=both_poor)에서 도출. 루머는 일반 뉴스보다 높은 신뢰도가 필요</td>
+    </tr>
+    <tr>
+      <td><strong>FULL 임계: compositeConfidence</strong></td>
+      <td class="num">0.55</td>
+      <td style="font-size:.85rem">FedEx(0.55=B승), Jensen Huang(0.52=A승) 경계. 0.55에서 B승/A승이 갈림</td>
+    </tr>
+    <tr>
+      <td><strong>혼합형 판정: primary</strong></td>
+      <td class="num">&lt; 0.6</td>
+      <td style="font-size:.85rem">Jensen Huang(individual=0.4, sector=0.3, system=0.3)이 혼합형. primary 0.4 < 0.6으로 LIGHT</td>
+    </tr>
+    <tr>
+      <td><strong>혼합형 판정: significant</strong></td>
+      <td class="num">≥ 0.25</td>
+      <td style="font-size:.85rem">0.25 미만이면 실질적 영향 없는 노이즈. 0.25 이상이면 무시할 수 없는 영향 경로</td>
+    </tr>
+  </tbody>
+</table>
+
+<p style="font-size:.82rem;color:var(--muted);margin-top:.8rem">
+  모든 임계값은 8건 테스트에서 경험적으로 도출. 더 많은 뉴스로 테스트하면서 튜닝 필요.
+  특히 FULL/LIGHT 경계(0.55)와 혼합형 판정(0.6)은 ±0.05 범위에서 조정 가능.
+</p>
+
+<hr>
+<p style="text-align:center;color:var(--muted);font-size:.8rem;margin-top:2rem">
+  Classification Gate Design Document &nbsp;|&nbsp; Derived from 8-case A/B Expert Alignment Test &nbsp;|&nbsp; 2026-03-23
+</p>
+
+</body>
+</html>

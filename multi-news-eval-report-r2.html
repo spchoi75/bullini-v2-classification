@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bullini v2 Round 2 평가 — 정책/CEO발언/공급망/구조조정</title>
+<style>
+  :root{--bg:#0a0a0a;--card:#141414;--border:#262626;--text:#e4e4e7;--muted:#71717a;--accent:#10b981;--warn:#f59e0b;--danger:#ef4444;--blue:#3b82f6;--purple:#a855f7}
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{font-family:'Geist',-apple-system,sans-serif;background:var(--bg);color:var(--text);line-height:1.6;padding:2rem;max-width:1400px;margin:0 auto}
+  h1{font-size:1.8rem;margin-bottom:.3rem}h2{font-size:1.3rem;margin:2.5rem 0 1rem;padding-bottom:.5rem;border-bottom:1px solid var(--border)}h3{font-size:1.05rem;margin:1.2rem 0 .6rem;color:var(--accent)}h4{font-size:.85rem;margin:.8rem 0 .4rem;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+  .sub{color:var(--muted);font-size:.9rem;margin-bottom:2rem}
+  .card{background:var(--card);border:1px solid var(--border);border-radius:8px;padding:1.2rem;margin-bottom:1rem}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:1rem}@media(max-width:900px){.grid2{grid-template-columns:1fr}}
+  .tag{display:inline-block;padding:.15rem .5rem;border-radius:4px;font-size:.75rem;font-weight:600}
+  .tag-a{background:#1e3a5f;color:#93c5fd}.tag-b{background:#064e3b;color:#6ee7b7}.tag-warn{background:#713f12;color:#fcd34d}.tag-poor{background:#450a0a;color:#fca5a5}.tag-win{background:#064e3b;color:#6ee7b7;font-size:.8rem}.tag-lose{background:#27272a;color:#71717a;font-size:.8rem}
+  table{width:100%;border-collapse:collapse;font-size:.85rem;margin:.5rem 0}th,td{padding:.5rem .7rem;text-align:left;border-bottom:1px solid var(--border)}th{color:var(--muted);font-weight:500;font-size:.75rem;text-transform:uppercase}
+  .num{font-family:'Geist Mono',monospace;font-size:.8rem}
+  .hl{background:#1a1a2e;border-left:3px solid var(--accent);padding:.8rem 1rem;margin:.5rem 0;border-radius:0 6px 6px 0}
+  .hl-w{border-left-color:var(--warn);background:#1a1a1e}.hl-d{border-left-color:var(--danger);background:#1a0a0a}
+  code{font-family:'Geist Mono',monospace;background:#27272a;padding:.1rem .3rem;border-radius:3px;font-size:.8rem}
+  .summary{background:linear-gradient(135deg,#064e3b22,#1e3a5f22);border:1px solid var(--border);border-radius:8px;padding:1.5rem;margin:1rem 0}
+  hr{border:none;border-top:1px solid var(--border);margin:2rem 0}
+  .v-valid{color:#6ee7b7}.v-quest{color:#fcd34d}.v-wrong{color:#fca5a5}
+  .score-big{font-size:1.8rem;font-weight:bold}.score-sm{font-size:.9rem;color:var(--muted)}
+  .win-b{background:#064e3b11}.win-a{background:#1e3a5f11}.win-poor{background:#450a0a11}
+</style>
+</head>
+<body>
+
+<h1>Round 2 정성 평가 — 정책 / CEO발언 / 공급망 / 구조조정</h1>
+<p class="sub">
+  4건 × A/B × Blind 3단계 &nbsp;|&nbsp; <code>gpt-4o</code> + <code>tavily</code> &nbsp;|&nbsp; 2026-03-23
+</p>
+
+<!-- ===== 총괄 ===== -->
+<h2>총괄 결과</h2>
+
+<table>
+  <thead>
+    <tr><th>#</th><th>뉴스</th><th>유형</th><th>분류(축3)</th><th><span class="tag tag-a">A</span></th><th><span class="tag tag-b">B</span></th><th>A sub</th><th>B sub</th><th>A err</th><th>B err</th><th>승자</th></tr>
+  </thead>
+  <tbody>
+    <tr class="win-b">
+      <td>5</td><td>미 상무부 AI칩 수출규제 철회</td><td>정책/규제</td><td class="num">system</td>
+      <td class="num">6.8</td><td class="num" style="color:var(--accent)"><strong>7.6</strong></td>
+      <td class="num" style="color:var(--danger)">20%</td><td class="num" style="color:var(--accent)"><strong>60%</strong></td>
+      <td class="num" style="color:var(--danger)">1</td><td class="num" style="color:var(--accent)">0</td>
+      <td><span class="tag tag-win">B mod</span></td>
+    </tr>
+    <tr class="win-a">
+      <td>6</td><td>Jensen Huang — NVIDIA 칩 중국 우회</td><td>CEO 발언</td><td class="num">stock</td>
+      <td class="num" style="color:var(--blue)"><strong>6.9</strong></td><td class="num">5.9</td>
+      <td class="num" style="color:var(--blue)"><strong>60%</strong></td><td class="num">50%</td>
+      <td class="num">0</td><td class="num">0</td>
+      <td><span class="tag tag-lose">A mod</span></td>
+    </tr>
+    <tr class="win-a">
+      <td>7</td><td>이란전쟁→유럽 칩 물류비 급등</td><td>공급망</td><td class="num">sector</td>
+      <td class="num" style="color:var(--blue)"><strong>7.2</strong></td><td class="num">6.2</td>
+      <td class="num" style="color:var(--blue)"><strong>67%</strong></td><td class="num" style="color:var(--danger)">0%</td>
+      <td class="num" style="color:var(--danger)">1</td><td class="num" style="color:var(--danger)"><strong>2</strong></td>
+      <td><span class="tag tag-lose">A mod</span></td>
+    </tr>
+    <tr class="win-poor">
+      <td>8</td><td>Meta 20% 감원 + AI 투자 확대</td><td>구조조정</td><td class="num">stock</td>
+      <td class="num">6.8</td><td class="num">6.5</td>
+      <td class="num">43%</td><td class="num">33%</td>
+      <td class="num" style="color:var(--danger)">2</td><td class="num" style="color:var(--danger)">2</td>
+      <td><span class="tag tag-poor">both_poor</span></td>
+    </tr>
+  </tbody>
+</table>
+
+<div class="grid2" style="margin-top:1rem">
+  <div class="card" style="text-align:center">
+    <div class="score-big">B 1승 / A 2승 / 무효 1</div>
+    <div class="score-sm">Round 1 (B 3:1 A)과 반대 양상</div>
+  </div>
+  <div class="card" style="text-align:center">
+    <div class="score-big" style="color:var(--warn)">Substance 전체적으로 낮음</div>
+    <div class="score-sm">B 평균 36% / A 평균 48% (이번 라운드)</div>
+  </div>
+</div>
+
+<hr>
+
+<!-- ===== 케이스 5: AI칩 수출규제 ===== -->
+<h2>케이스 5: 미 상무부 AI칩 수출규제 철회 — <span class="tag tag-win">B 승</span></h2>
+
+<div class="card" style="border-color:#065f46">
+  <h4>분류: confirmed · system · majorDeviation · 0.56</h4>
+  <h4>Expert Reference (5pt)</h4>
+  <ol style="font-size:.85rem;padding-left:1.2rem">
+    <li>수출규제 철회 → NVIDIA/AMD 해외 매출 기회 확대</li>
+    <li>중국 AI 칩 접근 → 미중 기술 패권 구도 변화</li>
+    <li>반도체 장비/소재 업체 수요 변동</li>
+    <li>연방대법원 IEEPA 무효화와의 법적 연관</li>
+    <li>바이든→트럼프 정책 전환의 시장 불확실성</li>
+  </ol>
+</div>
+
+<div class="grid2">
+  <div class="card">
+    <h4><span class="tag tag-a">A</span> 6.8/10 · Expert 3/5 · Substance 20%</h4>
+    <table>
+      <tr><td>fact</td><td class="num">7</td><td>causal</td><td class="num">6</td><td>expert</td><td class="num">7(3/5)</td><td>action</td><td class="num">8</td><td>form</td><td class="num">6</td></tr>
+    </table>
+    <p style="font-size:.8rem;color:var(--danger);margin-top:.5rem">Substance 20%: 5개 인과관계 중 1개만 valid. 치명적 오류 1개.</p>
+    <p style="font-size:.8rem;color:var(--muted)">인과: NVIDIA 수출 불확실성 감소(valid) / Applied Materials 수요 증가(questionable)</p>
+  </div>
+  <div class="card" style="border-color:#065f46">
+    <h4><span class="tag tag-b">B</span> 7.6/10 · Expert 4/5 · <strong>Substance 60%</strong></h4>
+    <table>
+      <tr><td>fact</td><td class="num" style="color:var(--accent)">8</td><td>causal</td><td class="num" style="color:var(--accent)">7</td><td>expert</td><td class="num" style="color:var(--accent)">8(4/5)</td><td>action</td><td class="num">7</td><td>form</td><td class="num" style="color:var(--accent)">8</td></tr>
+    </table>
+    <p style="font-size:.8rem;color:var(--accent);margin-top:.5rem">Substance 60%: NVIDIA/AMD 수출 기회 확대 모두 valid. 치명적 오류 0개.</p>
+    <p style="font-size:.8rem;color:var(--muted)">classification <code>majorDeviation</code>이 "규제 철회는 시장 예상 밖" 앵커 제공 → 충격 분석 유도</p>
+  </div>
+</div>
+
+<div class="hl">
+  <strong>정책/규제 뉴스에서 B 효과적.</strong> <code>system + majorDeviation</code> 분류가 "시스템 충격이고 서프라이즈가 큰 뉴스"라는 정확한 프레임을 제공. A의 substance 20%는 인과관계 대부분이 questionable로 판정된 결과.
+</div>
+
+<hr>
+
+<!-- ===== 케이스 6: Jensen Huang ===== -->
+<h2>케이스 6: Jensen Huang NVIDIA 칩 중국 우회 — <span class="tag tag-lose">A 승</span></h2>
+
+<div class="card" style="border-color:#3b82f6">
+  <h4>분류: confirmed · stock · majorDeviation · 0.52</h4>
+  <h4>Expert Reference (5pt)</h4>
+  <ol style="font-size:.85rem;padding-left:1.2rem">
+    <li>NVIDIA 칩 중국 전환 → 규제/시장 압력</li>
+    <li>NVIDIA 대중국 매출 의존도 리스크</li>
+    <li>미중 기술 패권과 공급망 재편</li>
+    <li>AMD/인텔 대체 수혜 가능성</li>
+    <li>ESG/compliance 리스크 재평가</li>
+  </ol>
+</div>
+
+<div class="grid2">
+  <div class="card" style="border-color:#3b82f6">
+    <h4><span class="tag tag-a">A</span> <strong>6.9/10</strong> · Expert <strong>4/5</strong> · Substance <strong>60%</strong></h4>
+    <table>
+      <tr><td>fact</td><td class="num">7</td><td>causal</td><td class="num">6</td><td>expert</td><td class="num" style="color:var(--blue)">7(4/5)</td><td>action</td><td class="num">7</td><td>form</td><td class="num" style="color:var(--blue)">8</td></tr>
+    </table>
+    <p style="font-size:.8rem;color:var(--muted);margin-top:.5rem">NVIDIA 규제 압력 + AMD 수혜 + 공급망 재편을 넓게 다룸. 치명적 오류 0개.</p>
+  </div>
+  <div class="card">
+    <h4><span class="tag tag-b">B</span> 5.9/10 · Expert 3/5 · Substance 50%</h4>
+    <table>
+      <tr><td>fact</td><td class="num">6</td><td>causal</td><td class="num">5</td><td>expert</td><td class="num">6(3/5)</td><td>action</td><td class="num">6</td><td>form</td><td class="num">7</td></tr>
+    </table>
+    <p style="font-size:.8rem;color:var(--warn);margin-top:.5rem">classification <code>stock</code>이 NVIDIA 개별 종목에 과도하게 집중 유도. "Super Micro 스캔들 → NVIDIA 리스크"(questionable) 같은 약한 인과 포함.</p>
+  </div>
+</div>
+
+<div class="hl-w">
+  <strong>CEO 발언 뉴스에서 B 역효과.</strong> Jensen Huang 발언은 NVIDIA 개별 이슈이면서 동시에 미중 기술 패권/공급망 전체에 영향. classification이 <code>stock</code>으로 분류해서 <strong>시스템 수준 파급을 축소</strong>시킴. A는 제약 없이 넓게 탐색하여 Expert 4/5 커버.
+</div>
+
+<hr>
+
+<!-- ===== 케이스 7: 유럽 칩 물류 ===== -->
+<h2>케이스 7: 이란전쟁→유럽 칩 물류비 급등 — <span class="tag tag-lose">A 승</span> <span class="tag tag-warn">B substance 0%</span></h2>
+
+<div class="card" style="border-color:#3b82f6">
+  <h4>분류: institutional · sector · slightDeviation · 0.47 (manual_review 수준)</h4>
+  <h4>Expert Reference (5pt)</h4>
+  <ol style="font-size:.85rem;padding-left:1.2rem">
+    <li>이란 전쟁 → 항공 화물 경로 차단 → 칩 물류비 급등</li>
+    <li>헬륨 공급 중단 → 반도체 제조 리스크</li>
+    <li>유럽 자동차/산업 칩 재고 감소</li>
+    <li>해상 운송 대체 → 리드타임 3배</li>
+    <li>삼성/TSMC 등 대체 공급원 프리미엄</li>
+  </ol>
+</div>
+
+<div class="grid2">
+  <div class="card" style="border-color:#3b82f6">
+    <h4><span class="tag tag-a">A</span> <strong>7.2/10</strong> · Expert <strong>4/5</strong> · Substance <strong>67%</strong></h4>
+    <table>
+      <tr><td>fact</td><td class="num">7</td><td>causal</td><td class="num">6</td><td>expert</td><td class="num" style="color:var(--blue)">8(4/5)</td><td>action</td><td class="num" style="color:var(--blue)">9</td><td>form</td><td class="num">7</td></tr>
+    </table>
+    <p style="font-size:.8rem;color:var(--accent);margin-top:.5rem">항공 경로 차단 + 헬륨 공급 중단 모두 valid/high. Actionability 9/10 — 매우 구체적인 모니터링 지표 제시. 치명적 오류 1개 있으나 low severity.</p>
+  </div>
+  <div class="card" style="border-color:var(--danger)">
+    <h4><span class="tag tag-b">B</span> 6.2/10 · Expert 3/5 · <span style="color:var(--danger)"><strong>Substance 0%</strong></span></h4>
+    <table>
+      <tr><td>fact</td><td class="num">6</td><td>causal</td><td class="num">5</td><td>expert</td><td class="num">7(3/5)</td><td>action</td><td class="num">8</td><td>form</td><td class="num">6</td></tr>
+    </table>
+    <p style="font-size:.8rem;color:var(--danger);margin-top:.5rem"><strong>Substance 0%</strong>: 모든 인과관계가 questionable. 치명적 오류 2개.</p>
+    <p style="font-size:.8rem;color:var(--muted)">
+      ✗ "항공 화물 경로 신속 회복 → 가격 상승 단기적" (questionable/medium) — 전쟁 중 경로 회복 가정은 비현실적<br>
+      ✗ "해양 운송 대체 → 공급망 재조정 장기 지속" (questionable/high) — 구체적 메커니즘 없이 단정
+    </p>
+  </div>
+</div>
+
+<div class="hl-d">
+  <strong>공급망 뉴스에서 B가 최악의 결과.</strong> classification이 <code>sector + slightDeviation</code>으로 분류 — "소폭 이탈 + 섹터 수준"이라는 프레임이 LLM에게 <strong>"별로 심각하지 않은 뉴스"라는 잘못된 앵커</strong>를 제공. 실제로는 이란 전쟁이 칩 공급망에 심각한 충격을 주는 뉴스인데, classification이 이것을 과소평가. A는 이 앵커 없이 뉴스 원문에 충실하게 분석 → substance 67%, actionability 9/10.
+</div>
+
+<hr>
+
+<!-- ===== 케이스 8: Meta ===== -->
+<h2>케이스 8: Meta 20% 감원 + AI 투자 — <span class="tag tag-poor">both_poor</span></h2>
+
+<div class="card">
+  <h4>분류: rumor · stock · majorDeviation · 0.51</h4>
+  <h4>Expert Reference (5pt)</h4>
+  <ol style="font-size:.85rem;padding-left:1.2rem">
+    <li>Meta 감원 → 단기 비용 절감 → 주가 반등</li>
+    <li>AI 투자 확대 → 장기 성장 전략 전환</li>
+    <li>빅테크 감원 트렌드 → 노동 시장 영향</li>
+    <li>NVIDIA/AI 인프라 수혜</li>
+    <li>감원 규모 20%의 루머 불확실성</li>
+  </ol>
+</div>
+
+<div class="grid2">
+  <div class="card">
+    <h4><span class="tag tag-a">A</span> 6.8/10 · Expert 4/5 · Substance 43%</h4>
+    <table>
+      <tr><td>fact</td><td class="num">7</td><td>causal</td><td class="num">6</td><td>expert</td><td class="num">8(4/5)</td><td>action</td><td class="num">6</td><td>form</td><td class="num">7</td></tr>
+    </table>
+    <p style="font-size:.8rem;color:var(--danger)">치명적 오류 2개. "AI 투자 증가 → 인력 감축 완화"(questionable/high) — 실제로는 반대 (AI에 집중하려고 감원하는 것)</p>
+  </div>
+  <div class="card">
+    <h4><span class="tag tag-b">B</span> 6.5/10 · Expert 3/5 · Substance 33%</h4>
+    <table>
+      <tr><td>fact</td><td class="num">7</td><td>causal</td><td class="num" style="color:var(--accent)">7</td><td>expert</td><td class="num">7(3/5)</td><td>action</td><td class="num">5</td><td>form</td><td class="num">6</td></tr>
+    </table>
+    <p style="font-size:.8rem;color:var(--danger)">치명적 오류 2개. "감원 → AI 자원 재배치 가능"(questionable/high) — 가능하지만 인과 메커니즘 불충분</p>
+  </div>
+</div>
+
+<div class="hl-w">
+  <strong>both_poor 판정.</strong> 양쪽 모두 substance 50% 미만, 치명적 오류 2개씩. classification의 <code>rumor</code> 분류는 맞았지만(실제로 20% 감원은 미확인), <strong>루머 뉴스의 인과관계 추론 자체가 양쪽 모두 약함</strong>. 모델 추론력의 근본적 한계.
+</div>
+
+<hr>
+
+<!-- ===== Round 1 + Round 2 통합 ===== -->
+<h2>Round 1 + Round 2 통합 분석 (8건 전체)</h2>
+
+<div class="summary">
+  <h3 style="margin-top:0">전체 전적: B 4승 / A 3승 / 무효 1건</h3>
+
+  <table>
+    <thead><tr><th>뉴스 유형</th><th>뉴스</th><th>승자</th><th>패턴</th></tr></thead>
+    <tbody>
+      <tr style="background:#064e3b11"><td>개별 실적</td><td>FedEx 실적</td><td><span class="tag tag-b">B</span></td><td>종목 집중 앵커 효과적</td></tr>
+      <tr style="background:#064e3b11"><td>개별 종목</td><td>Micron 셋업</td><td><span class="tag tag-b">B</span></td><td>깊이 분석 유도, sub 83%</td></tr>
+      <tr style="background:#1e3a5f11"><td>원자재/시스템</td><td>유가 전망</td><td><span class="tag tag-a">A</span></td><td>탐색 범위 제한 역효과</td></tr>
+      <tr style="background:#064e3b11"><td>M&A</td><td>Nexstar-Tegna</td><td><span class="tag tag-b">B</span></td><td>confirmed 앵커 안정적</td></tr>
+      <tr style="background:#064e3b11"><td>정책/규제</td><td>AI칩 수출규제 철회</td><td><span class="tag tag-b">B</span></td><td>system+surprise 프레임 효과적</td></tr>
+      <tr style="background:#1e3a5f11"><td>CEO 발언</td><td>Jensen Huang</td><td><span class="tag tag-a">A</span></td><td>stock 분류가 시스템 파급 축소</td></tr>
+      <tr style="background:#1e3a5f11"><td>공급망</td><td>유럽 칩 물류</td><td><span class="tag tag-a">A</span></td><td><strong>B substance 0%</strong>. 과소평가 앵커</td></tr>
+      <tr style="background:#450a0a11"><td>구조조정/루머</td><td>Meta 감원</td><td><span class="tag tag-poor">무효</span></td><td>양쪽 모두 부실</td></tr>
+    </tbody>
+  </table>
+
+  <h3 style="margin-top:1.5rem">정량 통합 (8건)</h3>
+  <table>
+    <thead><tr><th>메트릭</th><th><span class="tag tag-a">A</span></th><th><span class="tag tag-b">B</span></th><th>판정</th></tr></thead>
+    <tbody>
+      <tr><td>5차원 평균 점수</td><td class="num"><strong>6.6</strong></td><td class="num">6.4</td><td style="color:var(--blue)">A 소폭 우위</td></tr>
+      <tr><td>Substance 평균</td><td class="num"><strong>59%</strong></td><td class="num">53%</td><td style="color:var(--blue)">A 우위</td></tr>
+      <tr><td>치명적 오류 총합</td><td class="num">7개</td><td class="num" style="color:var(--accent)"><strong>4개</strong></td><td style="color:var(--accent)">B 우위</td></tr>
+      <tr><td>Expert 커버리지 평균</td><td class="num"><strong>3.1/5</strong></td><td class="num">2.6/5</td><td style="color:var(--blue)">A 우위</td></tr>
+      <tr><td>승/패</td><td class="num">3승</td><td class="num"><strong>4승</strong></td><td>B 소폭 우위</td></tr>
+    </tbody>
+  </table>
+
+  <h3 style="margin-top:1.5rem">classification이 효과적인 뉴스 유형</h3>
+  <table>
+    <thead><tr><th>유형</th><th>B 효과</th><th>근거</th></tr></thead>
+    <tbody>
+      <tr><td style="color:var(--accent)"><strong>개별 실적/종목</strong></td><td style="color:var(--accent)"><strong>긍정적</strong></td><td><code>stock</code> 분류가 종목 집중 분석 유도. Substance도 향상.</td></tr>
+      <tr><td style="color:var(--accent)"><strong>M&A 확정</strong></td><td style="color:var(--accent)"><strong>긍정적</strong></td><td><code>confirmed</code>가 사실 기반 분석 유도. 치명적 오류 0.</td></tr>
+      <tr><td style="color:var(--accent)"><strong>정책/규제 (서프라이즈 높음)</strong></td><td style="color:var(--accent)"><strong>긍정적</strong></td><td><code>majorDeviation</code>이 충격 분석 프레임 제공.</td></tr>
+      <tr><td style="color:var(--danger)"><strong>시스템/원자재</strong></td><td style="color:var(--danger)"><strong>부정적</strong></td><td>탐색 범위 제한. A가 자유 탐색으로 더 넓고 깊은 분석.</td></tr>
+      <tr><td style="color:var(--danger)"><strong>CEO 발언 (개별+시스템 혼합)</strong></td><td style="color:var(--danger)"><strong>부정적</strong></td><td><code>stock</code> 분류가 시스템 파급을 축소.</td></tr>
+      <tr><td style="color:var(--danger)"><strong>공급망 (분류 과소평가 시)</strong></td><td style="color:var(--danger)"><strong>매우 부정적</strong></td><td><code>slightDeviation</code> 오분류 → B substance 0%.</td></tr>
+      <tr><td style="color:var(--warn)"><strong>루머/미확인</strong></td><td style="color:var(--warn)">중립</td><td>양쪽 모두 부실. 모델 한계.</td></tr>
+    </tbody>
+  </table>
+
+  <h3 style="margin-top:1.5rem">최종 결론</h3>
+  <div class="hl">
+    <strong>classification(B)은 "만능 개선"이 아니라 "조건부 개선"입니다.</strong><br><br>
+
+    <strong>B가 확실히 나은 경우 (4/8건):</strong><br>
+    - 개별종목 뉴스 (실적, 애널리스트 리포트)<br>
+    - M&A 확정 뉴스<br>
+    - 정책/규제 뉴스 (서프라이즈가 정확히 분류된 경우)<br>
+    → 공통점: <strong>분류가 정확하고, 뉴스의 영향 범위가 좁을 때</strong><br><br>
+
+    <strong>A가 나은 경우 (3/8건):</strong><br>
+    - 시스템/원자재 뉴스 (유가, 환율, 금리)<br>
+    - 개별+시스템 혼합 뉴스 (CEO 발언이 산업 전체에 파급)<br>
+    - 분류가 뉴스를 과소평가한 경우 (공급망 위기를 slight로 분류)<br>
+    → 공통점: <strong>영향 범위가 넓거나, 분류 자체가 부정확할 때</strong><br><br>
+
+    <strong>핵심 리스크: 분류 오류의 증폭</strong><br>
+    classification이 정확하면 분석 품질이 올라가지만, 부정확하면 <strong>오류가 파이프라인 전체로 전파</strong>됨 (케이스 7: substance 0%). 이것은 classification 없는 A에서는 발생하지 않는 새로운 위험.<br><br>
+
+    <strong>권장 전략:</strong><br>
+    1. <code>impactPropagation == "system"</code> 또는 <code>compositeConfidence &lt; 0.5</code>일 때 → classification을 약화하거나 제거 ("참고만 하라")<br>
+    2. <code>stock</code> + <code>confirmed</code> 조합일 때 → classification을 강하게 적용<br>
+    3. 분류 신뢰도가 낮은 뉴스(manual_review)에는 classification을 주입하지 않고 A 방식으로 실행<br>
+    4. 즉, <strong>classification 적용 여부 자체를 분류 결과에 따라 동적으로 결정</strong>하는 게이트 로직 도입
+  </div>
+</div>
+
+<hr>
+<p style="text-align:center;color:var(--muted);font-size:.8rem;margin-top:2rem">
+  Bullini v2 Expert Alignment Evaluator — Round 1+2 Combined (8 cases) &nbsp;|&nbsp; 2026-03-23
+</p>
+
+</body>
+</html>

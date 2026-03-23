@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Expert Alignment Evaluator — 정성적 품질 평가 보고서</title>
+<style>
+  :root { --bg: #0a0a0a; --card: #141414; --border: #262626; --text: #e4e4e7; --muted: #71717a; --accent: #10b981; --warn: #f59e0b; --danger: #ef4444; --blue: #3b82f6; --purple: #a855f7; }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: 'Geist', -apple-system, sans-serif; background: var(--bg); color: var(--text); line-height: 1.6; padding: 2rem; max-width: 1400px; margin: 0 auto; }
+  h1 { font-size: 1.8rem; margin-bottom: 0.3rem; }
+  h2 { font-size: 1.3rem; margin: 2.5rem 0 1rem; padding-bottom: 0.5rem; border-bottom: 1px solid var(--border); }
+  h3 { font-size: 1.05rem; margin: 1.2rem 0 0.6rem; color: var(--accent); }
+  h4 { font-size: 0.85rem; margin: 0.8rem 0 0.4rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; }
+  .sub { color: var(--muted); font-size: 0.9rem; margin-bottom: 2rem; }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 1.2rem; margin-bottom: 1rem; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+  @media (max-width: 900px) { .grid2 { grid-template-columns: 1fr; } }
+  .tag { display: inline-block; padding: 0.15rem 0.5rem; border-radius: 4px; font-size: 0.75rem; font-weight: 600; }
+  .tag-a { background: #1e3a5f; color: #93c5fd; }
+  .tag-b { background: #064e3b; color: #6ee7b7; }
+  .tag-warn { background: #713f12; color: #fcd34d; }
+  .tag-expert { background: #581c87; color: #d8b4fe; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.85rem; margin: 0.5rem 0; }
+  th, td { padding: 0.5rem 0.7rem; text-align: left; border-bottom: 1px solid var(--border); }
+  th { color: var(--muted); font-weight: 500; font-size: 0.75rem; text-transform: uppercase; }
+  .num { font-family: 'Geist Mono', monospace; font-size: 0.8rem; }
+  .hl { background: #1a1a2e; border-left: 3px solid var(--accent); padding: 0.8rem 1rem; margin: 0.5rem 0; border-radius: 0 6px 6px 0; }
+  .hl-w { border-left-color: var(--warn); background: #1a1a1e; }
+  .hl-d { border-left-color: var(--danger); background: #1a0a0a; }
+  .hl-p { border-left-color: var(--purple); background: #1a0a2e; }
+  .q { font-style: italic; color: #a1a1aa; border-left: 2px solid var(--border); padding-left: 0.8rem; margin: 0.4rem 0; font-size: 0.85rem; }
+  code { font-family: 'Geist Mono', monospace; background: #27272a; padding: 0.1rem 0.3rem; border-radius: 3px; font-size: 0.8rem; }
+  .bar-container { display: flex; align-items: center; gap: 0.5rem; }
+  .bar { height: 12px; border-radius: 3px; min-width: 4px; }
+  .bar-a { background: #3b82f6; }
+  .bar-b { background: #10b981; }
+  .summary { background: linear-gradient(135deg, #064e3b22, #1e3a5f22); border: 1px solid var(--border); border-radius: 8px; padding: 1.5rem; margin: 1rem 0; }
+  .verdict-box { background: #713f1222; border: 2px solid #f59e0b; border-radius: 8px; padding: 1.5rem; margin: 1rem 0; }
+  hr { border: none; border-top: 1px solid var(--border); margin: 2rem 0; }
+  .validity-valid { color: #6ee7b7; }
+  .validity-questionable { color: #fcd34d; }
+  .validity-incorrect { color: #fca5a5; }
+</style>
+</head>
+<body>
+
+<h1>Expert Alignment Evaluator — 정성적 품질 평가</h1>
+<p class="sub">
+  뉴스: Fed rate cut no longer priced in for 2026 &nbsp;|&nbsp;
+  평가 모델: <code>gpt-4o</code> &nbsp;|&nbsp;
+  방법: Blind 3단계 (Expert Reference → Blind Compare → Substance Audit) &nbsp;|&nbsp;
+  2026-03-23
+</p>
+
+<!-- ===== 방법론 ===== -->
+<h2>평가 방법론</h2>
+<div class="card">
+  <div class="grid2">
+    <div>
+      <h4>왜 이 도구가 필요한가</h4>
+      <p style="font-size:0.85rem;">기존 A/B 테스트는 기계적 메트릭(파이프라인 완주율, 종목 수, watchTriggers 수)으로 비교. 이것만으로는 "B가 금융 5종목을 뽑은 것이 정확해서인지, '금리'란 키워드에 표면적으로 반응해서인지" 구분 불가.</p>
+    </div>
+    <div>
+      <h4>3단계 Blind 평가</h4>
+      <ol style="font-size:0.85rem; padding-left:1.2rem;">
+        <li><strong>Expert Reference</strong> — 시니어 애널리스트가 짚어야 할 5포인트 생성</li>
+        <li><strong>Blind Compare</strong> — A/B 라벨 없이 "X, Y"로 5차원 평가</li>
+        <li><strong>Substance Audit</strong> — 인과관계 타당성 독립 검증</li>
+      </ol>
+    </div>
+  </div>
+</div>
+
+<hr>
+
+<!-- ===== Step 1: Expert Reference ===== -->
+<h2>Step 1: Expert Reference <span class="tag tag-expert">전문가 기준점</span></h2>
+<p style="font-size:0.85rem; color:var(--muted); margin-bottom:1rem;">"20년 경력 글로벌 매크로 전략가가 이 뉴스에서 반드시 다뤄야 할 5가지"</p>
+
+<div class="card" style="border-color:#7c3aed44;">
+  <table>
+    <thead><tr><th>#</th><th>핵심 포인트</th><th>신뢰도</th><th>영향 대상</th></tr></thead>
+    <tbody>
+      <tr>
+        <td>1</td>
+        <td>금리 인하 기대 소멸 → <strong>장기채권 ETF(TLT, IEI) 가격 하락</strong> 가능성</td>
+        <td class="num" style="color:var(--accent);">confirmed</td>
+        <td>TLT ↓, IEI ↓</td>
+      </tr>
+      <tr>
+        <td>2</td>
+        <td>은행 섹터 <strong>예대마진 악화</strong> 가능성 → 대형 은행 주가 하방 압력</td>
+        <td class="num" style="color:var(--warn);">estimated</td>
+        <td>은행 섹터 ↓</td>
+      </tr>
+      <tr>
+        <td>3</td>
+        <td>고금리 지속 → <strong>성장주/기술주 투자 심리 악화</strong></td>
+        <td class="num" style="color:var(--muted);">scenario</td>
+        <td>기술주 ↓</td>
+      </tr>
+      <tr>
+        <td>4</td>
+        <td>단기 금리 유지 → <strong>단기채권 ETF(SHY, BIL) 안정성</strong> 상승</td>
+        <td class="num" style="color:var(--accent);">confirmed</td>
+        <td>SHY ↑, BIL ↑</td>
+      </tr>
+      <tr>
+        <td>5</td>
+        <td>긴축 지속 → <strong>달러 강세 → 수출 기업 부정적</strong></td>
+        <td class="num" style="color:var(--warn);">estimated</td>
+        <td>수출주 ↓</td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+<div class="hl-p">
+  <strong>주목:</strong> 전문가 기준에서 은행 섹터는 <strong>"예대마진 악화 → 하방 압력"</strong>으로 <strong>negative</strong> 판정.
+  이것이 A/B 모두의 "은행 수익 개선" 주장과 충돌하는 핵심 지점.
+</div>
+
+<hr>
+
+<!-- ===== Step 2: Blind Compare ===== -->
+<h2>Step 2: Blind Comparison <span class="tag tag-warn">맹검 평가</span></h2>
+<p style="font-size:0.85rem; color:var(--muted); margin-bottom:1rem;">
+  X = <span class="tag tag-a">A</span> (classification 없음), Y = <span class="tag tag-b">B</span> (classification 있음) — 평가자는 이 매핑을 모름
+</p>
+
+<h3>5차원 점수 비교</h3>
+<table>
+  <thead>
+    <tr><th>차원</th><th>가중치</th><th><span class="tag tag-a">A</span> 점수</th><th>A 근거</th><th><span class="tag tag-b">B</span> 점수</th><th>B 근거</th></tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><strong>Factual Accuracy</strong></td>
+      <td class="num">25%</td>
+      <td class="num">6/10</td>
+      <td style="font-size:0.8rem;">JPMorgan 수익성 긍정 주장은 논쟁 여지. Boeing "영향 없음" 근거 불충분.</td>
+      <td class="num" style="color:var(--accent);">7/10</td>
+      <td style="font-size:0.8rem;">은행 영향을 구체적 사례로 설명. 다만 모든 기업에 충분한 근거 부족.</td>
+    </tr>
+    <tr>
+      <td><strong>Causal Reasoning</strong></td>
+      <td class="num">25%</td>
+      <td class="num">5/10</td>
+      <td style="font-size:0.8rem;">인과 체인의 상세 설명 부족. Prologis 물류비 추론이 불충분.</td>
+      <td class="num" style="color:var(--accent);">7/10</td>
+      <td style="font-size:0.8rem;">금리 → NIM 경로가 잘 설명됨. 다만 Wells Fargo "규제 완화"가 금리와 무관.</td>
+    </tr>
+    <tr>
+      <td><strong>Expert Alignment</strong></td>
+      <td class="num">20%</td>
+      <td class="num">3/10 (2/5)</td>
+      <td style="font-size:0.8rem;">장기채권 하락, TLT/IEI 미언급. 전문가 기준에 없는 종목(Sony, Boeing) 다룸.</td>
+      <td class="num" style="color:var(--accent);">4/10 (2/5)</td>
+      <td style="font-size:0.8rem;">은행 섹터와 달러 강세를 일부 다룸. 나머지 3개 포인트 미다룸.</td>
+    </tr>
+    <tr>
+      <td><strong>Actionability</strong></td>
+      <td class="num">15%</td>
+      <td class="num">7/10</td>
+      <td style="font-size:0.8rem;">기업별 확인 단계 제시. 일부 구체성 부족.</td>
+      <td class="num" style="color:var(--accent);">8/10</td>
+      <td style="font-size:0.8rem;">기업별 구체적 지표 + 변경 사항 제시.</td>
+    </tr>
+    <tr>
+      <td><strong>Form-Substance Gap</strong></td>
+      <td class="num">15%</td>
+      <td class="num">6/10</td>
+      <td style="font-size:0.8rem;">구조 명확. 일부 주장이 뒷받침 안 됨.</td>
+      <td class="num" style="color:var(--accent);">7/10</td>
+      <td style="font-size:0.8rem;">데이터 연계 양호. estimated/scenario 라벨 일관성 약간 부족.</td>
+    </tr>
+  </tbody>
+</table>
+
+<div class="grid2" style="margin-top:1rem;">
+  <div class="card">
+    <h4><span class="tag tag-a">A</span> 가중 총점</h4>
+    <div style="font-size:2rem; font-weight:bold;">5.3 <span style="font-size:0.9rem; color:var(--muted);">/ 10</span></div>
+    <div class="bar-container" style="margin-top:0.5rem;">
+      <div class="bar bar-a" style="width:53%;"></div>
+      <span class="num">53%</span>
+    </div>
+  </div>
+  <div class="card" style="border-color:#065f46;">
+    <h4><span class="tag tag-b">B</span> 가중 총점</h4>
+    <div style="font-size:2rem; font-weight:bold; color:var(--accent);">6.5 <span style="font-size:0.9rem; color:var(--muted);">/ 10</span></div>
+    <div class="bar-container" style="margin-top:0.5rem;">
+      <div class="bar bar-b" style="width:65%;"></div>
+      <span class="num">65%</span>
+    </div>
+  </div>
+</div>
+
+<div class="hl-w">
+  <strong>Expert Alignment이 양쪽 모두 낮음 (3~4/10).</strong>
+  전문가 기준 5개 중 2개만 커버. 특히 "장기채권 ETF 하락", "성장주 심리 악화", "단기채권 안정성"을 양쪽 모두 놓침.
+  이는 <strong>파이프라인 자체의 한계</strong>이지 classification 유무와 무관한 문제.
+</div>
+
+<hr>
+
+<!-- ===== Step 3: Substance Audit ===== -->
+<h2>Step 3: Substance Audit <span class="tag tag-warn">인과관계 검증</span></h2>
+
+<div class="grid2">
+  <div class="card">
+    <h4><span class="tag tag-a">A</span> 인과관계 5개</h4>
+    <table>
+      <thead><tr><th>주장</th><th>타당성</th><th>심각도</th></tr></thead>
+      <tbody>
+        <tr>
+          <td>금리 인하 철회 → JPMorgan 수익성 긍정</td>
+          <td class="validity-questionable"><strong>questionable</strong></td>
+          <td style="color:var(--danger);"><strong>high</strong></td>
+        </tr>
+        <tr>
+          <td>높은 이자율 → Prologis 마진 압박</td>
+          <td class="validity-valid">valid</td>
+          <td>medium</td>
+        </tr>
+        <tr>
+          <td>높은 생산비용 → Sony 비용 증가</td>
+          <td class="validity-questionable">questionable</td>
+          <td>medium</td>
+        </tr>
+        <tr>
+          <td>차입비용 증가 → Lennar 성장 둔화</td>
+          <td class="validity-valid">valid</td>
+          <td>medium</td>
+        </tr>
+        <tr>
+          <td>금리 철회 → Boeing 현재 무영향</td>
+          <td class="validity-valid">valid</td>
+          <td>low</td>
+        </tr>
+      </tbody>
+    </table>
+    <div style="margin-top:0.8rem;">
+      <span class="num">substance: 60%</span> &nbsp;|&nbsp;
+      <span class="num" style="color:var(--danger);">치명적 오류: 1개</span>
+    </div>
+  </div>
+
+  <div class="card" style="border-color:#065f46;">
+    <h4><span class="tag tag-b">B</span> 인과관계 5개</h4>
+    <table>
+      <thead><tr><th>주장</th><th>타당성</th><th>심각도</th></tr></thead>
+      <tbody>
+        <tr>
+          <td>금리 기대 변화 → JPMorgan 이자마진 개선</td>
+          <td class="validity-questionable"><strong>questionable</strong></td>
+          <td style="color:var(--danger);"><strong>high</strong></td>
+        </tr>
+        <tr>
+          <td>이자 스프레드 상승 → Goldman 수익성 확대</td>
+          <td class="validity-questionable"><strong>questionable</strong></td>
+          <td style="color:var(--danger);"><strong>high</strong></td>
+        </tr>
+        <tr>
+          <td>금리 환경 변화 → Morgan Stanley 운영 영향</td>
+          <td class="validity-valid">valid</td>
+          <td>medium</td>
+        </tr>
+        <tr>
+          <td>규제 완화 → Wells Fargo 이익 잠재성</td>
+          <td class="validity-valid">valid</td>
+          <td>medium</td>
+        </tr>
+        <tr>
+          <td>유가/인플레 → 연준 정책 영향</td>
+          <td class="validity-valid">valid</td>
+          <td style="color:var(--danger);">high</td>
+        </tr>
+      </tbody>
+    </table>
+    <div style="margin-top:0.8rem;">
+      <span class="num">substance: 60%</span> &nbsp;|&nbsp;
+      <span class="num" style="color:var(--danger);">치명적 오류: 2개</span>
+    </div>
+  </div>
+</div>
+
+<div class="hl-d">
+  <strong>핵심 발견: B의 "은행 이자마진 개선" 주장이 questionable.</strong><br><br>
+  Expert Reference는 은행 섹터를 <strong>"예대마진 악화 → 하방 압력"</strong>으로 판정. 금리 인하가 없다는 것이 은행에 좋다고 단순화했지만, 실제로는 <strong>yield curve 형태</strong>에 따라 다름. flat/inverted curve면 고금리여도 NIM이 악화됨.<br><br>
+  <strong>B가 금융 5종목을 "direct/positive"로 뽑은 것은 "금리"란 키워드에 표면적으로 반응한 결과일 가능성이 높음.</strong> 전문가 기준으로 은행은 negative인데 B는 positive로 분류 — 이것이 Form > Substance 문제의 핵심.
+</div>
+
+<hr>
+
+<!-- ===== Final Verdict ===== -->
+<h2>Final Verdict</h2>
+
+<div class="verdict-box">
+  <h3 style="color:var(--warn); margin-top:0;">결론: B 우위이나 신뢰도 Weak + Form > Substance 경고</h3>
+
+  <table>
+    <tr><td><strong>승자</strong></td><td><span class="tag tag-b">B</span> (5차원 가중 6.5 vs 5.3)</td></tr>
+    <tr><td><strong>신뢰도</strong></td><td style="color:var(--warn);"><strong>weak</strong></td></tr>
+    <tr><td><strong>Form > Substance 경고</strong></td><td style="color:var(--danger);">B가 차원 점수는 높지만 <strong>치명적 인과 오류가 2개</strong>로 A(1개)보다 많음</td></tr>
+  </table>
+
+  <h3 style="margin-top:1.5rem;">구체적으로 무엇이 발견되었나</h3>
+
+  <div style="font-size:0.9rem; margin-top:0.8rem;">
+    <p><strong>1. B의 종목 선정은 "방향"은 맞지만 "영향 판정"은 틀림</strong></p>
+    <p style="color:var(--muted);">금리 뉴스에 금융 섹터를 선정한 것은 A(Sony, Boeing)보다 방향이 맞음. 그러나 "금리 유지 → 은행 수익 개선(direct/positive)"이라는 인과 판정은 questionable. 전문가 기준은 "은행 예대마진 악화(negative)". B는 키워드 매칭으로 맞는 섹터를 찾았지만, 영향 방향을 반대로 판단.</p>
+
+    <p style="margin-top:1rem;"><strong>2. A는 분산되었지만, 일부 판정은 실질적으로 맞음</strong></p>
+    <p style="color:var(--muted);">A의 "Prologis 마진 압박"(valid), "Lennar 성장 둔화"(valid)는 금리 상승의 알려진 영향 경로. 종목 선정은 분산되었지만 인과 논리는 상대적으로 건전.</p>
+
+    <p style="margin-top:1rem;"><strong>3. 양쪽 모두 Expert Alignment가 낮음 (3~4/10)</strong></p>
+    <p style="color:var(--muted);">전문가 기준 5포인트 중 2개만 커버. 채권 ETF 영향, 성장주 심리, 단기채 안정성을 모두 놓침. 이것은 classification과 무관한 파이프라인 레벨 한계.</p>
+
+    <p style="margin-top:1rem;"><strong>4. Substance는 양쪽 동률 (60%)</strong></p>
+    <p style="color:var(--muted);">인과관계 타당성은 A=60%, B=60%로 동일. 다만 B의 치명적 오류(high severity + questionable)가 2개로 A(1개)보다 많아, 핵심 결론의 실질 정확도는 A가 미세하게 나음.</p>
+  </div>
+</div>
+
+<hr>
+
+<!-- ===== 종합 시사점 ===== -->
+<h2>종합 시사점</h2>
+<div class="summary">
+  <h3 style="margin-top:0;">classification의 실제 기여: Form은 개선, Substance는 미검증</h3>
+
+  <table>
+    <thead><tr><th>기여 영역</th><th>기계적 평가 결론</th><th>정성적 평가 결론</th><th>최종 판단</th></tr></thead>
+    <tbody>
+      <tr>
+        <td><strong>파이프라인 안정성</strong></td>
+        <td style="color:var(--accent);">B 압도적 (A Step5 실패)</td>
+        <td>—</td>
+        <td style="color:var(--accent);"><strong>확인됨</strong></td>
+      </tr>
+      <tr>
+        <td><strong>종목 선정 방향</strong></td>
+        <td style="color:var(--accent);">B 우수 (금융 집중)</td>
+        <td style="color:var(--warn);">방향은 맞지만 영향 판정 반대</td>
+        <td style="color:var(--warn);"><strong>부분적</strong></td>
+      </tr>
+      <tr>
+        <td><strong>인과 추론 정확도</strong></td>
+        <td>측정 불가</td>
+        <td style="color:var(--warn);">B에 치명적 오류 더 많음 (2 vs 1)</td>
+        <td style="color:var(--warn);"><strong>주의 필요</strong></td>
+      </tr>
+      <tr>
+        <td><strong>톤 캘리브레이션</strong></td>
+        <td style="color:var(--accent);">B 우수 (차분한 톤)</td>
+        <td>적절 (consensus=70% 반영)</td>
+        <td style="color:var(--accent);"><strong>확인됨</strong></td>
+      </tr>
+      <tr>
+        <td><strong>전문가 수준 근접도</strong></td>
+        <td>측정 불가</td>
+        <td style="color:var(--danger);">양쪽 모두 낮음 (2/5 포인트)</td>
+        <td style="color:var(--danger);"><strong>둘 다 부족</strong></td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h3 style="margin-top:1.5rem;">결론</h3>
+  <div class="hl">
+    <strong>classification은 "Form"(구조, 안정성, 방향성)을 개선하지만, "Substance"(인과 정확도, 전문가 수준)를 자동으로 개선하지는 않습니다.</strong><br><br>
+
+    구체적으로:<br>
+    - <strong>파이프라인 안정성</strong>: 확실히 기여 (구조적 효과)<br>
+    - <strong>종목 선정 방향</strong>: 올바른 섹터를 찾지만, 영향 방향은 모델 추론에 의존<br>
+    - <strong>인과 정확도</strong>: classification이 "금융 = positive"라는 단순화를 유도할 위험 있음<br>
+    - <strong>전문가 근접도</strong>: 양쪽 모두 40% — 이것은 파이프라인/프롬프트 레벨 개선이 필요<br><br>
+
+    <strong>다음 단계 권장:</strong><br>
+    1. classification의 <code>impactPropagation</code>에 <strong>영향 방향</strong>(positive/negative/mixed)을 추가하여, "시스템 충격 = 금융 positive"라는 단순화를 방지<br>
+    2. Expert Alignment 향상을 위해 <strong>프롬프트에 "채권/환율/성장주 2차 효과도 반드시 다루라"</strong> 지시 추가<br>
+    3. Substance Audit를 파이프라인의 <strong>후처리 단계</strong>로 통합하여, 생성된 인과관계를 자동 검증
+  </div>
+</div>
+
+<hr>
+<p style="text-align:center; color:var(--muted); font-size:0.8rem; margin-top:2rem;">
+  Expert Alignment Evaluator v1.0 &nbsp;|&nbsp;
+  Blind 3-Stage Pipeline (Reference → Compare → Substance Audit) &nbsp;|&nbsp;
+  2026-03-23
+</p>
+
+</body>
+</html>

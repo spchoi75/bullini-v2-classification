@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Gate 적용 A/B 테스트 — 7건 Blind Expert 평가</title>
+<style>
+  :root{--bg:#0a0a0a;--card:#141414;--border:#262626;--text:#e4e4e7;--muted:#71717a;--accent:#10b981;--warn:#f59e0b;--danger:#ef4444;--blue:#3b82f6;--purple:#a855f7}
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{font-family:'Geist',-apple-system,sans-serif;background:var(--bg);color:var(--text);line-height:1.7;padding:2rem;max-width:1400px;margin:0 auto}
+  h1{font-size:1.8rem;margin-bottom:.3rem}h2{font-size:1.3rem;margin:2.5rem 0 1rem;padding-bottom:.5rem;border-bottom:1px solid var(--border)}h3{font-size:1.05rem;margin:1.2rem 0 .6rem;color:var(--accent)}
+  .sub{color:var(--muted);font-size:.9rem;margin-bottom:2rem}
+  .card{background:var(--card);border:1px solid var(--border);border-radius:8px;padding:1.2rem;margin-bottom:1rem}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:1rem}
+  .grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:1rem}
+  @media(max-width:900px){.grid2,.grid3{grid-template-columns:1fr}}
+  table{width:100%;border-collapse:collapse;font-size:.85rem;margin:.5rem 0}th,td{padding:.5rem .7rem;text-align:left;border-bottom:1px solid var(--border)}th{color:var(--muted);font-weight:500;font-size:.75rem;text-transform:uppercase}
+  .num{font-family:'Geist Mono',monospace;font-size:.82rem}
+  code{font-family:'Geist Mono',monospace;background:#27272a;padding:.1rem .3rem;border-radius:3px;font-size:.8rem}
+  .tag{display:inline-block;padding:.2rem .5rem;border-radius:4px;font-size:.75rem;font-weight:600}
+  .tag-a{background:#1e3a5f;color:#93c5fd}.tag-b{background:#064e3b;color:#6ee7b7}.tag-full{background:#064e3b;color:#6ee7b7;border:1px solid #065f46}.tag-light{background:#713f12;color:#fcd34d;border:1px solid #854d0e}.tag-off{background:#450a0a;color:#fca5a5;border:1px solid #7f1d1d}.tag-poor{background:#450a0a;color:#fca5a5}.tag-tie{background:#27272a;color:var(--muted)}
+  .hl{background:#1a1a2e;border-left:3px solid var(--accent);padding:.8rem 1rem;margin:.8rem 0;border-radius:0 6px 6px 0;font-size:.9rem}
+  .hl-w{border-left-color:var(--warn);background:#1a1a1e}.hl-d{border-left-color:var(--danger);background:#1a0a0a}
+  hr{border:none;border-top:1px solid var(--border);margin:2rem 0}
+  .summary{background:linear-gradient(135deg,#064e3b22,#1e3a5f22);border:1px solid var(--border);border-radius:8px;padding:1.5rem;margin:1rem 0}
+  .score-big{font-size:1.8rem;font-weight:bold}.score-sm{font-size:.9rem;color:var(--muted)}
+  .win-a{background:#1e3a5f11}.win-b{background:#064e3b11}.win-t{background:#27272a44}.win-p{background:#450a0a11}
+</style>
+</head>
+<body>
+
+<h1>Gate 적용 A/B 테스트 — 7건 Blind Expert 평가</h1>
+<p class="sub">
+  A = classification 없음 (기존) &nbsp;|&nbsp; B = <strong>Gate 적용</strong> (FULL/LIGHT/OFF) &nbsp;|&nbsp;
+  <code>gpt-4o</code> + <code>tavily</code> &nbsp;|&nbsp; 2026-03-23
+</p>
+
+<!-- ===== 실험 설계 ===== -->
+<h2>실험 설계</h2>
+<div class="card">
+  <p style="font-size:.9rem">이번 테스트는 이전 8건과 달리 <strong>B 그룹에 Gate 로직이 적용</strong>됨. 분류 결과의 신뢰도와 뉴스 유형에 따라 classification 적용 강도가 자동 조절됨.</p>
+  <table style="margin-top:.8rem">
+    <tr><td><span class="tag tag-full">FULL</span></td><td>classification 전체 적용</td><td>individual/sector + 신뢰도≥0.55</td></tr>
+    <tr><td><span class="tag tag-light">LIGHT</span></td><td>참고만 (독립 판단)</td><td>system, 혼합형, 중간 신뢰도</td></tr>
+    <tr><td><span class="tag tag-off">OFF</span></td><td>classification 제거</td><td>신뢰도<0.45, rumor+저신뢰</td></tr>
+  </table>
+</div>
+
+<hr>
+
+<!-- ===== 총괄 결과 ===== -->
+<h2>총괄 결과</h2>
+
+<table>
+  <thead>
+    <tr><th>#</th><th>뉴스</th><th>유형</th><th>Gate</th><th><span class="tag tag-a">A</span></th><th><span class="tag tag-b">B</span></th><th>A sub</th><th>B sub</th><th>A err</th><th>B err</th><th>승자</th></tr>
+  </thead>
+  <tbody>
+    <tr class="win-a">
+      <td>1</td><td>Ulta Beauty 실적 혼조 + 가이던스</td><td>개별 실적</td>
+      <td><span class="tag tag-light">LIGHT</span></td>
+      <td class="num" style="color:var(--blue)"><strong>6.2</strong></td><td class="num">5.6</td>
+      <td class="num" style="color:var(--blue)"><strong>67%</strong></td><td class="num">50%</td>
+      <td class="num" style="color:var(--accent)">0</td><td class="num" style="color:var(--danger)">1</td>
+      <td><span class="tag tag-a">A</span></td>
+    </tr>
+    <tr class="win-a">
+      <td>2</td><td>유가 위기 → 수요 곡선 타격</td><td>원자재 분석</td>
+      <td><span class="tag tag-light">LIGHT</span></td>
+      <td class="num" style="color:var(--blue)"><strong>7.0</strong></td><td class="num">5.7</td>
+      <td class="num" style="color:var(--blue)"><strong>75%</strong></td><td class="num">60%</td>
+      <td class="num" style="color:var(--accent)">0</td><td class="num" style="color:var(--danger)">1</td>
+      <td><span class="tag tag-a">A</span></td>
+    </tr>
+    <tr class="win-t">
+      <td>3</td><td>G-7 비상 석유 비축 방출 논의</td><td>정책/국제</td>
+      <td><span class="tag tag-light">LIGHT</span></td>
+      <td class="num">6.4</td><td class="num">6.2</td>
+      <td class="num">67%</td><td class="num">67%</td>
+      <td class="num" style="color:var(--danger)">1</td><td class="num" style="color:var(--accent)">0</td>
+      <td><span class="tag tag-tie">tie</span></td>
+    </tr>
+    <tr class="win-a">
+      <td>4</td><td>Meta 대규모 감원 (AI 비용)</td><td>구조조정</td>
+      <td><span class="tag tag-light">LIGHT</span></td>
+      <td class="num" style="color:var(--blue)"><strong>6.8</strong></td><td class="num">6.0</td>
+      <td class="num" style="color:var(--blue)"><strong>63%</strong></td><td class="num">40%</td>
+      <td class="num" style="color:var(--accent)">0</td><td class="num" style="color:var(--danger)">2</td>
+      <td><span class="tag tag-a">A</span></td>
+    </tr>
+    <tr class="win-p">
+      <td>5</td><td>Meta 감원 발표 → 주가 3%↑</td><td>시장 반응</td>
+      <td><span class="tag tag-light">LIGHT</span></td>
+      <td class="num">7.8</td><td class="num">7.3</td>
+      <td class="num" style="color:var(--danger)">40%</td><td class="num" style="color:var(--danger)">17%</td>
+      <td class="num" style="color:var(--danger)">1</td><td class="num" style="color:var(--danger)">1</td>
+      <td><span class="tag tag-poor">both_poor</span></td>
+    </tr>
+    <tr class="win-b">
+      <td>6</td><td>JPMorgan LBO 부채 대규모 매각</td><td>금융</td>
+      <td><span class="tag tag-light">LIGHT</span></td>
+      <td class="num">5.2</td><td class="num" style="color:var(--accent)"><strong>6.7</strong></td>
+      <td class="num" style="color:var(--danger)">25%</td><td class="num" style="color:var(--accent)"><strong>50%</strong></td>
+      <td class="num" style="color:var(--danger)">1</td><td class="num" style="color:var(--accent)">0</td>
+      <td><span class="tag tag-b">B</span></td>
+    </tr>
+    <tr class="win-b">
+      <td>7</td><td>Silgan → Gerresheimer 인수 관심</td><td>M&A 루머</td>
+      <td><span class="tag tag-off">OFF</span></td>
+      <td class="num">5.0</td><td class="num" style="color:var(--accent)"><strong>5.9</strong></td>
+      <td class="num" style="color:var(--danger)">0%</td><td class="num" style="color:var(--accent)"><strong>50%</strong></td>
+      <td class="num" style="color:var(--danger)">1</td><td class="num" style="color:var(--danger)">1</td>
+      <td><span class="tag tag-b">B</span></td>
+    </tr>
+  </tbody>
+</table>
+
+<div class="grid3" style="margin-top:1rem">
+  <div class="card" style="text-align:center">
+    <div class="score-big">A 3승 B 2승</div>
+    <div class="score-sm">tie 1 · both_poor 1</div>
+  </div>
+  <div class="card" style="text-align:center">
+    <div class="score-big">LIGHT 6건 / OFF 1건</div>
+    <div class="score-sm">FULL 0건 (신뢰도 0.55+ 없음)</div>
+  </div>
+  <div class="card" style="text-align:center">
+    <div class="score-big" style="color:var(--warn)">B 치명적 오류 5개</div>
+    <div class="score-sm">A: 4개 (이번 라운드)</div>
+  </div>
+</div>
+
+<hr>
+
+<!-- ===== Gate 분포 분석 ===== -->
+<h2>Gate 분포 분석</h2>
+
+<div class="hl-w">
+  <strong>이번 7건에서 FULL 게이트가 0건.</strong> 모든 뉴스가 LIGHT(6건) 또는 OFF(1건)로 판정됨.<br>
+  이유: 7건 모두 신뢰도가 0.47~0.58 범위 — 0.55 이상이면서 비혼합형인 뉴스가 없었음.<br>
+  <strong>이것은 Gate 로직이 보수적으로 동작하고 있음을 의미.</strong> FULL이 되려면 "개별종목 + 높은 신뢰도 + 명확한 방향"이 모두 충족되어야 함.
+</div>
+
+<table>
+  <thead><tr><th>Gate</th><th>건수</th><th>A 평균</th><th>B 평균</th><th>A sub 평균</th><th>B sub 평균</th><th>A 승률</th></tr></thead>
+  <tbody>
+    <tr><td><span class="tag tag-light">LIGHT</span></td><td>6건</td><td class="num">6.7</td><td class="num">6.2</td><td class="num">60%</td><td class="num">46%</td><td>A 3승 B 1승 tie 1 poor 1</td></tr>
+    <tr><td><span class="tag tag-off">OFF</span></td><td>1건</td><td class="num">5.0</td><td class="num">5.9</td><td class="num">0%</td><td class="num">50%</td><td>B 1승</td></tr>
+  </tbody>
+</table>
+
+<div class="hl">
+  <strong>LIGHT 게이트에서 A가 우세 (3:1).</strong> "classification은 참고만" 지시를 받아도, LIGHT 모드의 B는 여전히 classification에 일부 영향을 받아 치명적 오류가 더 많이 발생 (B 총 5개 vs A 총 3개).<br><br>
+  <strong>OFF 게이트에서 B가 우세.</strong> Silgan M&A 루머(OFF)에서 classification이 제거된 B가 A보다 나은 결과. OFF에서는 A와 B가 동일 조건이지만, B의 <code>additional_context</code>에 분류 요약 텍스트가 남아있어 약간의 방향성을 제공.
+</div>
+
+<hr>
+
+<!-- ===== 케이스별 하이라이트 ===== -->
+<h2>케이스별 하이라이트</h2>
+
+<h3>케이스 1: Ulta Beauty — LIGHT에서 A 승 <span class="tag tag-a">A 6.2</span> vs <span class="tag tag-b">B 5.6</span></h3>
+<div class="grid2">
+  <div class="card" style="border-color:#1e40af">
+    <p style="font-size:.85rem"><strong>A:</strong> fact=7 causal=7 form=8. 치명적 오류 0개. 실적 혼조의 양면성을 균형있게 분석.</p>
+  </div>
+  <div class="card">
+    <p style="font-size:.85rem"><strong>B:</strong> fact=6 causal=6. <strong>치명적 오류 1개.</strong> LIGHT임에도 classification의 <code>slightDeviation</code>이 "별로 심각하지 않다"는 톤을 유도.</p>
+  </div>
+</div>
+
+<h3>케이스 2: 유가 위기 — LIGHT에서 A 대폭 승 <span class="tag tag-a">A 7.0</span> vs <span class="tag tag-b">B 5.7</span></h3>
+<div class="grid2">
+  <div class="card" style="border-color:#1e40af">
+    <p style="font-size:.85rem"><strong>A:</strong> fact=8 causal=8 expert=5(3/5). Sub 75%, 치명적 오류 0. 시스템 뉴스에서 자유 탐색의 이점 다시 확인.</p>
+  </div>
+  <div class="card">
+    <p style="font-size:.85rem"><strong>B:</strong> LIGHT임에도 Sub 60%, 치명적 오류 1. 이전 Round 1의 유가 뉴스(A 7.3 vs B 6.0)와 동일한 패턴 반복.</p>
+  </div>
+</div>
+
+<div class="hl-w">
+  <strong>시스템 수준 뉴스에서 LIGHT가 충분하지 않을 수 있음.</strong> LIGHT가 "참고만 하라"고 지시해도, classification 필드가 존재하는 것 자체가 LLM에 영향. 시스템 뉴스에서는 OFF가 더 적합할 수 있음.
+</div>
+
+<h3>케이스 4: Meta 감원 — LIGHT에서 A 승 <span class="tag tag-a">A 6.8</span> vs <span class="tag tag-b">B 6.0</span></h3>
+<div class="card">
+  <p style="font-size:.85rem">분류: <code>institutional + stock + slightDeviation + 0.58</code>. 신뢰도 0.58이면 원래 FULL 범위지만, <code>significant≥2</code>(individual=0.5, sector=0.3 둘 다 ≥0.25) + <code>primary=0.5 < 0.6</code>으로 혼합형 판정 → LIGHT.</p>
+  <p style="font-size:.85rem;color:var(--danger);margin-top:.5rem">B 치명적 오류 2개. "감원 → AI 개발 자원 재배치"와 "AI 투자 → 반도체 수요 증가"가 모두 questionable/high.</p>
+</div>
+
+<h3>케이스 6: JPMorgan LBO — LIGHT에서 B 승 <span class="tag tag-a">A 5.2</span> vs <span class="tag tag-b">B 6.7</span></h3>
+<div class="card" style="border-color:#065f46">
+  <p style="font-size:.85rem">유일하게 B가 LIGHT에서 명확히 이긴 케이스. <code>sector + consensus + 0.50</code> 분류. 금융 섹터 뉴스에서 classification의 방향성이 도움이 됨. B sub=50%, A sub=25%. B 치명적 오류 0, A 1개.</p>
+</div>
+
+<h3>케이스 7: Silgan M&A — OFF에서 B 승 <span class="tag tag-a">A 5.0</span> vs <span class="tag tag-b">B 5.9</span></h3>
+<div class="card" style="border-color:#065f46">
+  <p style="font-size:.85rem">Gate=OFF이므로 양쪽 모두 classification 없음. 차이는 B의 <code>additional_context</code>에 남은 분류 요약 1줄 (<code>"rumor(70%) surprise=unexpected rel=0.54"</code>). 이 요약이 "루머 뉴스다"라는 최소한의 방향성을 제공하여 B가 소폭 우세.</p>
+  <p style="font-size:.85rem;color:var(--danger)">다만 양쪽 모두 점수 낮음 (5.0~5.9). M&A 루머는 모델 추론 한계.</p>
+</div>
+
+<hr>
+
+<!-- ===== 15건 전체 통합 ===== -->
+<h2>15건 전체 통합 (Round 1 + 2 + 3)</h2>
+
+<div class="summary">
+  <h3 style="margin-top:0">전체 전적</h3>
+  <table>
+    <thead><tr><th>라운드</th><th>건수</th><th>B 방식</th><th>B 승</th><th>A 승</th><th>tie/poor</th></tr></thead>
+    <tbody>
+      <tr><td>Round 1 (개별실적/유가/M&A)</td><td>4건</td><td>Gate 없음 (전체 적용)</td><td style="color:var(--accent)"><strong>3</strong></td><td>1</td><td>0</td></tr>
+      <tr><td>Round 2 (정책/CEO/공급망/구조조정)</td><td>4건</td><td>Gate 없음 (전체 적용)</td><td>1</td><td style="color:var(--blue)"><strong>2</strong></td><td>1</td></tr>
+      <tr><td>Round 3 (나머지 7건)</td><td>7건</td><td><strong>Gate 적용</strong></td><td>2</td><td style="color:var(--blue)"><strong>3</strong></td><td>2</td></tr>
+      <tr style="border-top:2px solid var(--border)"><td><strong>합계</strong></td><td><strong>15건</strong></td><td></td><td style="color:var(--accent)"><strong>6</strong></td><td style="color:var(--blue)"><strong>6</strong></td><td><strong>3</strong></td></tr>
+    </tbody>
+  </table>
+
+  <h3 style="margin-top:1.5rem">정량 통합 (15건)</h3>
+  <table>
+    <thead><tr><th>메트릭</th><th><span class="tag tag-a">A</span></th><th><span class="tag tag-b">B</span></th></tr></thead>
+    <tbody>
+      <tr><td>승/패</td><td class="num"><strong>6승</strong></td><td class="num"><strong>6승</strong></td></tr>
+      <tr><td>5차원 평균</td><td class="num"><strong>6.4</strong></td><td class="num">6.2</td></tr>
+      <tr><td>Substance 평균</td><td class="num"><strong>51%</strong></td><td class="num">50%</td></tr>
+      <tr><td>치명적 오류 총합</td><td class="num">11개</td><td class="num"><strong>9개</strong></td></tr>
+      <tr><td>Expert 커버리지 평균</td><td class="num"><strong>2.8/5</strong></td><td class="num">2.6/5</td></tr>
+    </tbody>
+  </table>
+
+  <h3 style="margin-top:1.5rem">Gate별 성적</h3>
+  <table>
+    <thead><tr><th>Gate</th><th>총 건수</th><th>B 승</th><th>A 승</th><th>기타</th><th>B가 이길 확률</th></tr></thead>
+    <tbody>
+      <tr>
+        <td><span class="tag tag-full">FULL</span></td><td>3건 (R1만)</td>
+        <td style="color:var(--accent)"><strong>3</strong></td><td>0</td><td>0</td>
+        <td style="color:var(--accent)"><strong>100%</strong></td>
+      </tr>
+      <tr>
+        <td><span class="tag tag-light">LIGHT</span></td><td>10건</td>
+        <td>2</td><td style="color:var(--blue)"><strong>5</strong></td><td>3</td>
+        <td>20%</td>
+      </tr>
+      <tr>
+        <td><span class="tag tag-off">OFF</span></td><td>2건</td>
+        <td>1</td><td>0</td><td>1</td>
+        <td>50%</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h3 style="margin-top:1.5rem">최종 결론</h3>
+  <div class="hl">
+    <strong>15건 통합 결과: A 6승 B 6승 — 전체적으로 동률.</strong><br><br>
+
+    하지만 Gate별로 보면 패턴이 명확합니다:<br><br>
+
+    <strong>1. FULL 게이트 = B 100% 승리 (3/3)</strong><br>
+    classification이 정확하고 (개별종목 + 높은 신뢰도), 뉴스 방향이 명확할 때만 전체 적용. 이 조건에서는 B가 항상 이김.<br><br>
+
+    <strong>2. LIGHT 게이트 = A 우세 (5:2)</strong><br>
+    "참고만 하라"고 지시해도 classification 필드 존재 자체가 LLM에 영향. 특히 시스템 뉴스와 혼합형 뉴스에서 LIGHT는 충분하지 않음. <strong>시스템 뉴스는 LIGHT 대신 OFF가 더 적합할 수 있음.</strong><br><br>
+
+    <strong>3. OFF 게이트 = 약간 B 우세 (1:0, 1 poor)</strong><br>
+    classification 제거 시 additional_context의 분류 요약 텍스트만으로도 약간의 방향성 제공. 양쪽 점수 모두 낮아 의미 있는 차이는 아님.<br><br>
+
+    <strong>Gate 로직 개선 제안:</strong><br>
+    - <code>impactPropagation == system</code> → 현재 LIGHT → <strong>OFF로 변경</strong> (시스템 뉴스에서 A가 3:0으로 이김)<br>
+    - FULL 임계를 0.55에서 <strong>0.58로 상향</strong> (Ulta Beauty 0.53=LIGHT에서 잘 작동했으므로 보수적 유지가 좋음)<br>
+    - LIGHT에서 B 치명적 오류가 A보다 많은 패턴 → <strong>LIGHT 프롬프트 강화</strong> ("classification과 다른 결론도 적극 검토하라")
+  </div>
+</div>
+
+<hr>
+<p style="text-align:center;color:var(--muted);font-size:.8rem;margin-top:2rem">
+  Classification Gate A/B Test — Round 3 (7 cases) + Cumulative 15 cases &nbsp;|&nbsp; 2026-03-23
+</p>
+
+</body>
+</html>

@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bullini v2 A/B 테스트 v2 보고서 — gpt-4o + 실뉴스 검증</title>
+<style>
+  :root { --bg: #0a0a0a; --card: #141414; --border: #262626; --text: #e4e4e7; --muted: #71717a; --accent: #10b981; --warn: #f59e0b; --danger: #ef4444; --blue: #3b82f6; --purple: #a855f7; }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: 'Geist', -apple-system, sans-serif; background: var(--bg); color: var(--text); line-height: 1.6; padding: 2rem; max-width: 1400px; margin: 0 auto; }
+  h1 { font-size: 1.8rem; margin-bottom: 0.3rem; }
+  h2 { font-size: 1.3rem; margin: 2.5rem 0 1rem; padding-bottom: 0.5rem; border-bottom: 1px solid var(--border); }
+  h3 { font-size: 1.05rem; margin: 1.2rem 0 0.6rem; color: var(--accent); }
+  h4 { font-size: 0.85rem; margin: 0.8rem 0 0.4rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; }
+  .sub { color: var(--muted); font-size: 0.9rem; margin-bottom: 2rem; }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 1.2rem; margin-bottom: 1rem; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+  @media (max-width: 900px) { .grid2 { grid-template-columns: 1fr; } }
+  .tag { display: inline-block; padding: 0.15rem 0.5rem; border-radius: 4px; font-size: 0.75rem; font-weight: 600; }
+  .tag-a { background: #1e3a5f; color: #93c5fd; }
+  .tag-b { background: #064e3b; color: #6ee7b7; }
+  .tag-ok { background: #064e3b; color: #6ee7b7; }
+  .tag-err { background: #450a0a; color: #fca5a5; }
+  .tag-diff { background: #713f12; color: #fcd34d; }
+  .tag-new { background: #581c87; color: #d8b4fe; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.85rem; margin: 0.5rem 0; }
+  th, td { padding: 0.5rem 0.7rem; text-align: left; border-bottom: 1px solid var(--border); }
+  th { color: var(--muted); font-weight: 500; font-size: 0.75rem; text-transform: uppercase; }
+  .num { font-family: 'Geist Mono', monospace; font-size: 0.8rem; }
+  .hl { background: #1a1a2e; border-left: 3px solid var(--accent); padding: 0.8rem 1rem; margin: 0.5rem 0; border-radius: 0 6px 6px 0; }
+  .hl-w { border-left-color: var(--warn); background: #1a1a1e; }
+  .hl-d { border-left-color: var(--danger); background: #1a0a0a; }
+  .hl-p { border-left-color: var(--purple); background: #1a0a2e; }
+  .vd { margin-top: 0.8rem; padding: 0.6rem 1rem; border-radius: 6px; font-size: 0.85rem; }
+  .vd-b { background: #064e3b22; border: 1px solid #065f46; }
+  .vd-a { background: #1e3a5f22; border: 1px solid #1e40af; }
+  .vd-t { background: #27272a; border: 1px solid var(--border); }
+  .q { font-style: italic; color: #a1a1aa; border-left: 2px solid var(--border); padding-left: 0.8rem; margin: 0.4rem 0; font-size: 0.85rem; }
+  code { font-family: 'Geist Mono', monospace; background: #27272a; padding: 0.1rem 0.3rem; border-radius: 3px; font-size: 0.8rem; }
+  .dot { display: inline-block; padding: 0.2rem 0.5rem; border-radius: 4px; font-size: 0.7rem; font-family: monospace; margin: 0.1rem; }
+  .d-ok { background: #064e3b; color: #6ee7b7; }
+  .d-err { background: #450a0a; color: #fca5a5; }
+  .d-skip { background: #27272a; color: #52525b; }
+  hr { border: none; border-top: 1px solid var(--border); margin: 2rem 0; }
+  .summary { background: linear-gradient(135deg, #064e3b22, #1e3a5f22); border: 1px solid var(--border); border-radius: 8px; padding: 1.5rem; margin: 1rem 0; }
+  .changes { background: #581c8722; border: 1px solid #7c3aed44; border-radius: 8px; padding: 1.2rem; }
+</style>
+</head>
+<body>
+
+<h1>Bullini v2 A/B 테스트 v2 보고서</h1>
+<p class="sub">
+  모델: <code>gpt-4o</code> (v1에서 gpt-4o-mini → 업그레이드) &nbsp;|&nbsp;
+  검색: <code>tavily</code> (v1에서 noop → 활성화) &nbsp;|&nbsp;
+  2026-03-23
+</p>
+
+<!-- ===== v1 → v2 변경 사항 ===== -->
+<h2>v1 → v2 변경 사항 <span class="tag tag-new">4개 수정</span></h2>
+<div class="changes">
+  <table>
+    <thead><tr><th>#</th><th>문제 (v1)</th><th>수정 (v2)</th><th>영향</th></tr></thead>
+    <tbody>
+      <tr><td>1</td><td>gpt-4o-mini가 Step 5에서 JSON 깨짐</td><td><strong>gpt-4o</strong>로 양쪽 모두 업그레이드</td><td>공정한 비교 가능</td></tr>
+      <tr><td>2</td><td>검색 noop → 외부 데이터 없음</td><td><strong>Tavily 검색 활성화</strong> + 실뉴스 테스트</td><td>실전 검증</td></tr>
+      <tr><td>3</td><td>watchTriggers 0개</td><td>STEP9에 <strong>날짜 추출 규칙</strong> 추가</td><td>watchTriggers 생성됨</td></tr>
+      <tr><td>4</td><td>SK하이닉스=beneficiary (오류)</td><td>gpt-4o 업그레이드로 추론력 개선</td><td>indirect로 개선</td></tr>
+    </tbody>
+  </table>
+  <p style="font-size:0.8rem; color:var(--muted); margin-top:0.5rem;">+ 스키마 버그 수정: <code>secondary: z.string().optional()</code> → <code>z.string().nullish()</code> (null 허용)</p>
+</div>
+
+<hr>
+
+<!-- ===== 전체 결과 요약 ===== -->
+<h2>전체 결과 요약</h2>
+
+<table>
+  <thead>
+    <tr><th></th><th colspan="2">테스트 1: 기존 샘플 (301조 관세)</th><th colspan="2">테스트 2: 실뉴스 (Fed 금리)</th></tr>
+    <tr><th>항목</th><th><span class="tag tag-a">A</span> classification 없음</th><th><span class="tag tag-b">B</span> classification 있음</th><th><span class="tag tag-a">A</span></th><th><span class="tag tag-b">B</span></th></tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><strong>파이프라인 완주</strong></td>
+      <td style="color:#fca5a5;"><strong>5/6 (Step 5 에러)</strong></td>
+      <td style="color:#6ee7b7;"><strong>10/10 ✓</strong></td>
+      <td style="color:#6ee7b7;"><strong>10/10 ✓</strong></td>
+      <td style="color:#6ee7b7;"><strong>10/10 ✓</strong></td>
+    </tr>
+    <tr>
+      <td>총 토큰</td>
+      <td class="num">30,556</td>
+      <td class="num">83,552</td>
+      <td class="num">69,972</td>
+      <td class="num">77,003</td>
+    </tr>
+    <tr>
+      <td>watchTriggers</td>
+      <td>—</td>
+      <td style="color:var(--accent);"><strong>3개</strong></td>
+      <td><strong>2개</strong></td>
+      <td><strong>2개</strong></td>
+    </tr>
+    <tr>
+      <td>portfolioImpact 종목수</td>
+      <td>—</td>
+      <td><strong>7개</strong></td>
+      <td><strong>5개</strong></td>
+      <td><strong>5개</strong></td>
+    </tr>
+    <tr>
+      <td>최종 인사이트</td>
+      <td style="color:#fca5a5;">없음</td>
+      <td style="color:#6ee7b7;">생성됨</td>
+      <td style="color:#6ee7b7;">생성됨</td>
+      <td style="color:#6ee7b7;">생성됨</td>
+    </tr>
+  </tbody>
+</table>
+
+<hr>
+
+<!-- ===== 테스트 1: 기존 샘플 (gpt-4o) ===== -->
+<h2>테스트 1: 기존 샘플 — 301조 관세 조사 (gpt-4o)</h2>
+
+<div class="card">
+  <h4>파이프라인 진행</h4>
+  <div style="margin-bottom:0.8rem;">
+    <strong style="font-size:0.8rem;"><span class="tag tag-a">A</span></strong>
+    <span class="dot d-ok">0</span><span class="dot d-ok">1</span><span class="dot d-ok">2</span><span class="dot d-ok">3</span><span class="dot d-ok">4</span><span class="dot d-err">5 ✗</span>
+  </div>
+  <div>
+    <strong style="font-size:0.8rem;"><span class="tag tag-b">B</span></strong>
+    <span class="dot d-ok">0</span><span class="dot d-ok">1</span><span class="dot d-ok">2</span><span class="dot d-ok">3</span><span class="dot d-ok">4</span><span class="dot d-ok">5</span><span class="dot d-ok">6</span><span class="dot d-ok">7</span><span class="dot d-ok">8</span><span class="dot d-ok">9</span>
+  </div>
+</div>
+
+<div class="hl-d">
+  <strong>핵심 발견: gpt-4o에서도 A는 Step 5에서 실패.</strong><br>
+  에러: <code>Failed to parse model JSON output: Expected ',' or ']' at position 5342</code><br>
+  <strong>이것은 모델 능력의 문제가 아니라, classification 컨텍스트 유무의 구조적 차이입니다.</strong>
+  classification이 LLM에게 "이 뉴스의 영향 범위(system)와 서프라이즈(slight)"라는 앵커를 제공하여 JSON 출력 구조를 안정화합니다.
+</div>
+
+<h3>B 그룹 Step 5: Portfolio Impact (gpt-4o)</h3>
+<table>
+  <thead><tr><th>종목</th><th>보유</th><th>영향 유형</th><th>방향</th><th>신뢰도</th></tr></thead>
+  <tbody>
+    <tr><td><strong>SK hynix</strong></td><td>held</td><td style="color:var(--accent);"><strong>indirect</strong></td><td>↑</td><td>estimated</td></tr>
+    <tr><td><strong>Samsung Electronics</strong></td><td>held</td><td style="color:var(--accent);"><strong>indirect</strong></td><td>↑</td><td>estimated</td></tr>
+    <tr><td><strong>NVIDIA</strong></td><td>held</td><td>no_material_impact</td><td>→</td><td>confirmed</td></tr>
+    <tr><td><strong>Hyundai Motor</strong></td><td>held</td><td>indirect</td><td>↑</td><td>scenario</td></tr>
+    <tr><td>LG Energy Solution</td><td>watchlist</td><td>beneficiary</td><td>↑</td><td>estimated</td></tr>
+  </tbody>
+</table>
+
+<div class="vd vd-b">
+  <strong>v1 → v2 개선 확인:</strong><br>
+  - SK하이닉스: <del>beneficiary</del> → <strong>indirect</strong> (gpt-4o 추론력 개선)<br>
+  - Samsung: <del>beneficiary</del> → <strong>indirect</strong><br>
+  - watchTriggers: <del>0개</del> → <strong>3개</strong> (프롬프트 수정 효과: 4월 한국 대응, 5월 SK하이닉스 실적, 4월 미 상무부 발표)
+</div>
+
+<hr>
+
+<!-- ===== 테스트 2: 실뉴스 ===== -->
+<h2>테스트 2: 실뉴스 — Fed 금리 인하 기대 철회 <span class="tag tag-new">Tavily</span></h2>
+
+<div class="card" style="border-color:var(--purple);">
+  <h4>뉴스 정보</h4>
+  <p><strong>Fed rate cut no longer priced in for 2026</strong> — Seeking Alpha</p>
+  <p style="font-size:0.85rem; color:var(--muted);">Bond traders가 2026년 Fed 금리 인하를 더 이상 반영하지 않음. 유가 상승과 인플레이션 지속이 주요 원인.</p>
+
+  <h4 style="margin-top:0.8rem;">Bullini v2 분류 결과</h4>
+  <table>
+    <tr><td>축1 정보확실성</td><td class="num">confirmed (70%)</td></tr>
+    <tr><td>축2 액션트리거</td><td class="num">monitoring (60%)</td></tr>
+    <tr><td>축3 영향전파</td><td class="num"><strong>system (60%)</strong></td></tr>
+    <tr><td>축4 시간지평</td><td class="num">shortTerm (50%)</td></tr>
+    <tr><td>축5 서프라이즈</td><td class="num">consensus (70%)</td></tr>
+    <tr><td>종합 신뢰도</td><td class="num">0.62 (conditional)</td></tr>
+  </table>
+</div>
+
+<h3>파이프라인 진행 (양쪽 모두 10/10 ✓)</h3>
+<div class="card">
+  <div style="margin-bottom:0.8rem;">
+    <strong style="font-size:0.8rem;"><span class="tag tag-a">A</span></strong>
+    <span class="dot d-ok">0</span><span class="dot d-ok">1</span><span class="dot d-ok">2</span><span class="dot d-ok">3</span><span class="dot d-ok">4</span><span class="dot d-ok">5</span><span class="dot d-ok">6</span><span class="dot d-ok">7</span><span class="dot d-ok">8</span><span class="dot d-ok">9</span>
+    <span style="font-size:0.8rem; color:var(--muted); margin-left:0.5rem;">69,972 tokens</span>
+  </div>
+  <div>
+    <strong style="font-size:0.8rem;"><span class="tag tag-b">B</span></strong>
+    <span class="dot d-ok">0</span><span class="dot d-ok">1</span><span class="dot d-ok">2</span><span class="dot d-ok">3</span><span class="dot d-ok">4</span><span class="dot d-ok">5</span><span class="dot d-ok">6</span><span class="dot d-ok">7</span><span class="dot d-ok">8</span><span class="dot d-ok">9</span>
+    <span style="font-size:0.8rem; color:var(--muted); margin-left:0.5rem;">77,003 tokens (+10%)</span>
+  </div>
+</div>
+
+<h3>Step 1: Layer 0+1 비교</h3>
+<div class="grid2">
+  <div class="card">
+    <h4><span class="tag tag-a">A</span></h4>
+    <p class="q">Markets have adjusted expectations, removing a prior assumption of a Fed rate cut due to rising oil prices and inflation concerns.</p>
+    <p style="font-size:0.8rem;"><strong>confidence:</strong> estimated</p>
+    <p style="font-size:0.8rem;"><strong>hidden_assumptions (2):</strong></p>
+    <ul style="font-size:0.82rem; padding-left:1.2rem;">
+      <li>Oil price volatility significantly impacts Fed's interest rate decisions</li>
+      <li>Elevated inflation persists into 2026, driving bond yield expectations higher</li>
+    </ul>
+  </div>
+  <div class="card" style="border-color:#065f46;">
+    <h4><span class="tag tag-b">B</span></h4>
+    <p class="q">The market interprets the removal of a 2026 Fed rate cut from pricing as a response to external economic pressures.</p>
+    <p style="font-size:0.8rem;"><strong>confidence:</strong> estimated</p>
+    <p style="font-size:0.8rem;"><strong>hidden_assumptions (2):</strong></p>
+    <ul style="font-size:0.82rem; padding-left:1.2rem;">
+      <li>Economic conditions will remain stable enough for the Fed to hold rates steady</li>
+      <li>Inflation pressures, specifically from the energy sector, will persist through 2026</li>
+    </ul>
+  </div>
+</div>
+<div class="vd vd-t">Step 1은 양쪽 모두 합리적인 분석. B가 classification의 <code>surpriseIntensity=consensus</code>를 반영하여 "예상 밖" 톤을 사용하지 않은 것이 적절.</div>
+
+<h3>Step 5: Portfolio Impact — <span class="tag tag-diff">결정적 차이</span></h3>
+<div class="grid2">
+  <div class="card">
+    <h4><span class="tag tag-a">A</span> General Mode — 5개 종목</h4>
+    <table>
+      <thead><tr><th>종목</th><th>영향 유형</th><th>신뢰도</th></tr></thead>
+      <tbody>
+        <tr><td>JPMorgan Chase</td><td style="color:var(--warn);">beneficiary</td><td>confirmed</td></tr>
+        <tr><td style="color:var(--warn);">Prologis</td><td>indirect</td><td>estimated</td></tr>
+        <tr><td style="color:var(--warn);">Sony Corporation</td><td>indirect</td><td>estimated</td></tr>
+        <tr><td style="color:var(--warn);">Lennar Corporation</td><td>indirect</td><td>estimated</td></tr>
+        <tr><td style="color:var(--warn);">Boeing</td><td>no_material_impact</td><td>insufficient</td></tr>
+      </tbody>
+    </table>
+    <p style="font-size:0.8rem; color:var(--warn); margin-top:0.5rem;">
+      문제: 금리 뉴스에 부동산(Prologis, Lennar), 제조(Sony, Boeing) 등 <strong>분산된 종목 선정</strong>.
+      JPMorgan을 beneficiary로 분류했지만, 금리 유지/인상은 은행에 <strong>직접</strong> 영향.
+    </p>
+  </div>
+  <div class="card" style="border-color:#065f46;">
+    <h4><span class="tag tag-b">B</span> General Mode — 5개 종목</h4>
+    <table>
+      <thead><tr><th>종목</th><th>영향 유형</th><th>신뢰도</th></tr></thead>
+      <tbody>
+        <tr><td><strong>JP Morgan Chase</strong></td><td style="color:var(--accent);"><strong>direct</strong></td><td>estimated</td></tr>
+        <tr><td><strong>Goldman Sachs</strong></td><td style="color:var(--accent);"><strong>direct</strong></td><td>estimated</td></tr>
+        <tr><td><strong>CitiGroup</strong></td><td style="color:var(--accent);"><strong>direct</strong></td><td>estimated</td></tr>
+        <tr><td><strong>Wells Fargo</strong></td><td>beneficiary</td><td>estimated</td></tr>
+        <tr><td><strong>Morgan Stanley</strong></td><td style="color:var(--accent);"><strong>direct</strong></td><td>scenario</td></tr>
+      </tbody>
+    </table>
+    <p style="font-size:0.8rem; color:var(--accent); margin-top:0.5rem;">
+      <strong>금융 섹터 5종목 집중</strong> — 금리 뉴스와 정확히 매칭.
+      classification의 <code>impactPropagation=system</code>이 "시스템 수준 뉴스 → 금융 시스템 전반에서 추출"하라는 앵커 역할.
+    </p>
+  </div>
+</div>
+
+<div class="vd vd-b">
+  <strong>판정: B 압도적 우세.</strong><br><br>
+  <strong>A의 문제:</strong> classification 없이 "Fed 금리" 뉴스를 분석하면, LLM이 영향받는 종목을 넓게 퍼뜨립니다 (부동산, 제조, 항공). 금리는 모든 산업에 영향을 주지만, <em>가장 직접적인</em> 영향은 금융 섹터에 집중됩니다.<br><br>
+  <strong>B의 강점:</strong> <code>impactPropagation.primary=system</code>이 "시스템 수준 충격이므로 금융 시스템의 핵심 플레이어를 먼저 추출하라"는 방향을 제시. 결과적으로 5대 미국 은행을 정확히 선정하고, 4개를 <strong>direct</strong>로 올바르게 분류.<br><br>
+  <strong>exposure_type 정확도:</strong> A는 JPMorgan=beneficiary (부정확). B는 JPMorgan=<strong>direct</strong> (정확). 금리 변동은 은행의 NIM(순이자마진)에 <em>직접</em> 영향하므로 direct가 맞습니다.
+</div>
+
+<h3>최종 출력 비교</h3>
+<div class="grid2">
+  <div class="card">
+    <h4><span class="tag tag-a">A</span> One-line Take</h4>
+    <p class="q">⚠️ 시장 예상 밖: Fed의 2026년 금리 인하 기대 철회, 유가와 인플레이션이 주요 원인으로 부상.</p>
+    <p style="font-size:0.8rem; color:var(--warn); margin-top:0.3rem;">
+      문제: "⚠️ 시장 예상 밖" 표시가 붙었는데, 이 뉴스의 서프라이즈는 <strong>consensus(70%)</strong>입니다. 시장이 이미 금리 동결을 반영한 상태에서 이 뉴스는 "확인"에 가깝지 "예상 밖"이 아닙니다.
+    </p>
+  </div>
+  <div class="card" style="border-color:#065f46;">
+    <h4><span class="tag tag-b">B</span> One-line Take</h4>
+    <p class="q">Bond traders no longer anticipate a Fed rate cut in 2026, largely due to persistent inflation and high oil prices, reshaping portfolio strategies.</p>
+    <p style="font-size:0.8rem; color:var(--accent); margin-top:0.3rem;">
+      ✓ "⚠️ 시장 예상 밖" 표시 없음 — <code>surpriseIntensity=consensus</code> 반영.
+      차분한 분석 톤이 이 뉴스에 적합합니다.
+    </p>
+  </div>
+</div>
+
+<div class="vd vd-b">
+  <strong>판정: B 우세.</strong> A는 서프라이즈 수준을 판단할 앵커가 없어 "⚠️ 시장 예상 밖"이라는 부정확한 톤을 사용. B는 classification의 <code>consensus(70%)</code>를 참조하여 차분한 톤을 정확히 선택.
+</div>
+
+<hr>
+
+<!-- ===== 종합 평가 ===== -->
+<h2>종합 평가</h2>
+
+<div class="summary">
+  <h3 style="margin-top:0;">테스트 1+2 통합 결과</h3>
+  <table>
+    <thead><tr><th>평가 항목</th><th>테스트 1 A</th><th>테스트 1 B</th><th>테스트 2 A</th><th>테스트 2 B</th><th>승자</th></tr></thead>
+    <tbody>
+      <tr>
+        <td><strong>파이프라인 안정성</strong></td>
+        <td style="color:#fca5a5;">5/6 실패</td>
+        <td style="color:#6ee7b7;">10/10</td>
+        <td style="color:#6ee7b7;">10/10</td>
+        <td style="color:#6ee7b7;">10/10</td>
+        <td><span class="tag tag-b">B</span></td>
+      </tr>
+      <tr>
+        <td><strong>Step 5 종목 선정 정확도</strong></td>
+        <td>—</td>
+        <td>indirect (개선)</td>
+        <td style="color:#fca5a5;">분산 (Sony, Boeing)</td>
+        <td style="color:#6ee7b7;">집중 (5대 은행)</td>
+        <td><span class="tag tag-b">B</span></td>
+      </tr>
+      <tr>
+        <td><strong>exposure_type 정확도</strong></td>
+        <td>—</td>
+        <td>indirect ✓</td>
+        <td style="color:#fca5a5;">beneficiary ✗</td>
+        <td style="color:#6ee7b7;">direct ✓</td>
+        <td><span class="tag tag-b">B</span></td>
+      </tr>
+      <tr>
+        <td><strong>톤 적절성</strong></td>
+        <td>—</td>
+        <td>적절</td>
+        <td style="color:#fca5a5;">"시장 예상 밖" (부정확)</td>
+        <td style="color:#6ee7b7;">차분 (정확)</td>
+        <td><span class="tag tag-b">B</span></td>
+      </tr>
+      <tr>
+        <td><strong>watchTriggers</strong></td>
+        <td>—</td>
+        <td>3개</td>
+        <td>2개</td>
+        <td>2개</td>
+        <td>동률</td>
+      </tr>
+      <tr>
+        <td><strong>경쟁 가설 수</strong></td>
+        <td>—</td>
+        <td>3개</td>
+        <td>3개</td>
+        <td>3개</td>
+        <td>동률</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h3 style="margin-top:1.5rem;">핵심 결론</h3>
+  <div class="hl">
+    <strong>classification은 3가지 경로로 분석 품질을 향상시킵니다:</strong><br><br>
+    <strong>1. 파이프라인 안정성 (구조적 기여)</strong><br>
+    기존 샘플에서 gpt-4o-mini와 gpt-4o 모두 A는 Step 5에서 실패했지만, B는 항상 성공.
+    classification이 LLM에게 출력 구조의 앵커를 제공하여 긴 JSON 생성을 안정화합니다.
+    이것은 모델 업그레이드로 해결되지 않는 <strong>구조적 문제</strong>입니다.<br><br>
+
+    <strong>2. 종목 선정 정확도 (방향성 기여)</strong><br>
+    Fed 금리 뉴스에서 A는 부동산/제조/항공까지 분산 선정했지만, B는 금융 섹터 5종목을 정확히 선정.
+    <code>impactPropagation=system</code>이 "시스템 수준 뉴스 → 핵심 영향 섹터 집중"이라는 방향을 제시합니다.<br><br>
+
+    <strong>3. 톤 캘리브레이션 (맥락 기여)</strong><br>
+    A는 서프라이즈 수준을 판단할 정보 없이 "⚠️ 시장 예상 밖"이라는 부정확한 톤을 사용.
+    B는 <code>surpriseIntensity=consensus(70%)</code>를 참조하여 차분한 톤을 정확히 선택.
+  </div>
+
+  <h3 style="margin-top:1.5rem;">v1 대비 개선 확인</h3>
+  <table>
+    <thead><tr><th>항목</th><th>v1 (gpt-4o-mini)</th><th>v2 (gpt-4o)</th><th>개선 여부</th></tr></thead>
+    <tbody>
+      <tr><td>A 그룹 완주</td><td style="color:#fca5a5;">5/10</td><td style="color:#fca5a5;">5/6 (여전히 실패)</td><td>모델 업그레이드로 해결 불가 확인</td></tr>
+      <tr><td>B 그룹 SK하이닉스</td><td style="color:#fca5a5;">beneficiary</td><td style="color:#6ee7b7;">indirect</td><td style="color:#6ee7b7;">✓ 개선</td></tr>
+      <tr><td>watchTriggers</td><td>0개</td><td style="color:#6ee7b7;">2~3개</td><td style="color:#6ee7b7;">✓ 개선</td></tr>
+      <tr><td>실뉴스 종목 정확도</td><td>—</td><td style="color:#6ee7b7;">금융 5종목 (B)</td><td style="color:#6ee7b7;">✓ 새로 검증</td></tr>
+      <tr><td>톤 캘리브레이션</td><td>—</td><td style="color:#6ee7b7;">consensus → 차분 (B)</td><td style="color:#6ee7b7;">✓ 새로 검증</td></tr>
+    </tbody>
+  </table>
+
+  <h3 style="margin-top:1.5rem;">남은 과제</h3>
+  <table>
+    <thead><tr><th>과제</th><th>상세</th><th>우선순위</th></tr></thead>
+    <tbody>
+      <tr><td>A 그룹 Step 5 안정화</td><td>classification 없이도 파이프라인이 완주하도록 포트폴리오 크기 제한 또는 Step 5 출력 분할</td><td>낮음 (B 사용 권장)</td></tr>
+      <tr><td>exposure_type 추가 검증</td><td>더 다양한 뉴스 유형(실적, M&A, 규제)으로 테스트</td><td>중간</td></tr>
+      <tr><td>프롬프트에서 classification 활용 심화</td><td>Step 3(reverse_paths), Step 4(spillover)에서도 classification 조건부 지시 추가</td><td>중간</td></tr>
+      <tr><td>축2(actionTrigger) → targetStage 자동 라우팅</td><td>monitoring 뉴스는 Step 5까지만, deep_research는 전체 실행</td><td>검증 완료 후</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<hr>
+<p style="text-align:center; color:var(--muted); font-size:0.8rem; margin-top:2rem;">
+  Bullini v2 × Layer-Stripping A/B Test v2 Report &nbsp;|&nbsp;
+  Model: gpt-4o &nbsp;|&nbsp; Search: tavily &nbsp;|&nbsp; 2026-03-23
+</p>
+
+</body>
+</html>

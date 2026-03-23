@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Gate 5단계 분기 시각화</title>
+<style>
+  :root{--bg:#0a0a0a;--card:#141414;--border:#262626;--text:#e4e4e7;--muted:#71717a;--accent:#10b981;--warn:#f59e0b;--danger:#ef4444;--blue:#3b82f6}
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{font-family:'Geist',-apple-system,sans-serif;background:var(--bg);color:var(--text);line-height:1.6;padding:2rem;max-width:1200px;margin:0 auto}
+  h1{font-size:1.6rem;margin-bottom:.3rem}
+  .sub{color:var(--muted);font-size:.85rem;margin-bottom:2rem}
+
+  .flow-container{position:relative;padding:2rem 0}
+
+  /* 노드 공통 */
+  .node{position:relative;border-radius:8px;padding:1rem 1.5rem;margin:0 auto;text-align:center;font-size:.85rem}
+  .node-input{background:#1e1b4b;border:2px solid #4f46e5;max-width:300px}
+  .node-check{background:#1c1917;border:2px solid #78716c;max-width:460px;border-radius:50px}
+  .node-full{background:#064e3b;border:2px solid #10b981;max-width:200px}
+  .node-light{background:#451a03;border:2px solid #f59e0b;max-width:200px}
+  .node-off{background:#450a0a;border:2px solid #ef4444;max-width:200px}
+
+  .node-label{font-weight:700;font-size:1rem;margin-bottom:.3rem}
+  .node-desc{font-size:.78rem;color:var(--muted)}
+  .node-data{font-family:'Geist Mono',monospace;font-size:.75rem;color:#a1a1aa;margin-top:.4rem}
+
+  /* 화살표 연결선 */
+  .arrow-down{display:flex;flex-direction:column;align-items:center;padding:.3rem 0}
+  .arrow-line{width:2px;height:20px;background:#525252}
+  .arrow-head{width:0;height:0;border-left:6px solid transparent;border-right:6px solid transparent;border-top:8px solid #525252}
+
+  /* 분기 */
+  .branch{display:flex;justify-content:center;gap:2rem;align-items:flex-start;position:relative}
+  .branch-arm{display:flex;flex-direction:column;align-items:center}
+  .branch-label{font-size:.75rem;font-weight:600;padding:.2rem .6rem;border-radius:4px;margin-bottom:.3rem}
+  .label-yes{background:#064e3b;color:#6ee7b7}
+  .label-no{background:#27272a;color:#a1a1aa}
+
+  /* 수평선 */
+  .h-line{height:2px;background:#525252;position:relative}
+  .h-connector{display:flex;align-items:center;justify-content:center;margin:.5rem 0}
+
+  /* 스텝 번호 */
+  .step-num{display:inline-block;background:#27272a;color:var(--muted);font-size:.7rem;font-weight:700;padding:.15rem .5rem;border-radius:10px;margin-bottom:.5rem}
+
+  /* 통계 */
+  .stat{font-family:'Geist Mono',monospace;font-size:.72rem;color:#71717a;margin-top:.3rem}
+  .stat-good{color:#6ee7b7}
+  .stat-warn{color:#fcd34d}
+  .stat-bad{color:#fca5a5}
+
+  /* 범례 */
+  .legend{display:flex;gap:1.5rem;justify-content:center;margin:1.5rem 0;flex-wrap:wrap}
+  .legend-item{display:flex;align-items:center;gap:.4rem;font-size:.8rem}
+  .legend-dot{width:12px;height:12px;border-radius:3px}
+
+  /* 오버피팅 경고 */
+  .overfit{background:#450a0a33;border:1px solid #7f1d1d;border-radius:8px;padding:1rem;margin-top:.5rem;font-size:.8rem}
+  .overfit strong{color:var(--danger)}
+
+  hr{border:none;border-top:1px solid var(--border);margin:2rem 0}
+  .card{background:var(--card);border:1px solid var(--border);border-radius:8px;padding:1.2rem;margin-bottom:1rem}
+  table{width:100%;border-collapse:collapse;font-size:.82rem;margin:.5rem 0}
+  th,td{padding:.4rem .6rem;text-align:left;border-bottom:1px solid var(--border)}
+  th{color:var(--muted);font-size:.72rem;text-transform:uppercase}
+  .num{font-family:'Geist Mono',monospace;font-size:.8rem}
+</style>
+</head>
+<body>
+
+<h1>Gate 5단계 분기 — 현재 구조</h1>
+<p class="sub">determineGate() 함수의 의사결정 트리. 각 분기점의 조건, 결과 게이트, 15건 데이터 분포 표시.</p>
+
+<div class="legend">
+  <div class="legend-item"><div class="legend-dot" style="background:#4f46e5"></div> 입력</div>
+  <div class="legend-item"><div class="legend-dot" style="background:#78716c"></div> 조건 분기</div>
+  <div class="legend-item"><div class="legend-dot" style="background:#10b981"></div> FULL</div>
+  <div class="legend-item"><div class="legend-dot" style="background:#f59e0b"></div> LIGHT</div>
+  <div class="legend-item"><div class="legend-dot" style="background:#ef4444"></div> OFF</div>
+</div>
+
+<div class="flow-container">
+
+  <!-- 입력 -->
+  <div class="node node-input">
+    <div class="node-label">분류 결과 입력</div>
+    <div class="node-desc">impactPropagation, informationCertainty, compositeConfidence</div>
+    <div class="stat">15건 진입</div>
+  </div>
+
+  <div class="arrow-down"><div class="arrow-line"></div><div class="arrow-head"></div></div>
+
+  <!-- 분기 1 -->
+  <div>
+    <div class="step-num" style="text-align:center;display:block">분기 1</div>
+    <div class="node node-check">
+      <div class="node-label">compositeConfidence < 0.45?</div>
+      <div class="node-desc">분류 신뢰도가 매우 낮은가</div>
+      <div class="node-data">임계값: 0.45 — v2 manual_review(0.5)보다 한 단계 아래</div>
+    </div>
+  </div>
+
+  <div class="branch" style="margin-top:.5rem">
+    <div class="branch-arm">
+      <span class="branch-label label-yes">YES</span>
+      <div class="arrow-down"><div class="arrow-line" style="height:10px"></div><div class="arrow-head"></div></div>
+      <div class="node node-off">
+        <div class="node-label" style="color:#ef4444">■ OFF</div>
+        <div class="node-desc">classification 제거</div>
+        <div class="stat">해당: 0건/15</div>
+      </div>
+      <div class="overfit">
+        <strong>⚠️ 과적합 위험: 낮음</strong><br>
+        15건 중 0건 발동. 0.45 미만이 사실상 없어서 이 분기가 유효한지 검증 불가.
+      </div>
+    </div>
+    <div class="branch-arm" style="flex:2">
+      <span class="branch-label label-no">NO → 계속</span>
+      <div class="arrow-down"><div class="arrow-line" style="height:10px"></div><div class="arrow-head"></div></div>
+    </div>
+  </div>
+
+  <!-- 분기 2 -->
+  <div style="margin-top:.5rem">
+    <div class="step-num" style="text-align:center;display:block">분기 2</div>
+    <div class="node node-check">
+      <div class="node-label">rumor + confidence < 0.55?</div>
+      <div class="node-desc">루머 뉴스이면서 신뢰도가 중간 이하인가</div>
+      <div class="node-data">조건: informationCertainty.primary == "rumor" AND compositeConfidence < 0.55</div>
+    </div>
+  </div>
+
+  <div class="branch" style="margin-top:.5rem">
+    <div class="branch-arm">
+      <span class="branch-label label-yes">YES</span>
+      <div class="arrow-down"><div class="arrow-line" style="height:10px"></div><div class="arrow-head"></div></div>
+      <div class="node node-off">
+        <div class="node-label" style="color:#ef4444">■ OFF</div>
+        <div class="node-desc">classification 제거</div>
+        <div class="stat">해당: 2건/15</div>
+        <div class="stat stat-good">Meta 감원(0.51) → both_poor ✓</div>
+        <div class="stat stat-good">Silgan M&A(0.54) → B승 △</div>
+      </div>
+      <div class="overfit">
+        <strong>⚠️ 과적합 위험: 중간</strong><br>
+        2건 기반. Meta는 맞았지만, Silgan은 OFF에서도 B가 이김 — OFF의 효과보다 B의 additional_context 영향.
+      </div>
+    </div>
+    <div class="branch-arm" style="flex:2">
+      <span class="branch-label label-no">NO → 계속</span>
+      <div class="arrow-down"><div class="arrow-line" style="height:10px"></div><div class="arrow-head"></div></div>
+    </div>
+  </div>
+
+  <!-- 분기 3 -->
+  <div style="margin-top:.5rem">
+    <div class="step-num" style="text-align:center;display:block">분기 3</div>
+    <div class="node node-check">
+      <div class="node-label">impactPropagation == "system"?</div>
+      <div class="node-desc">시스템 수준 뉴스인가 (금리, 유가, 관세 등)</div>
+      <div class="node-data">조건: impactPropagation.primary == "system"</div>
+    </div>
+  </div>
+
+  <div class="branch" style="margin-top:.5rem">
+    <div class="branch-arm">
+      <span class="branch-label label-yes">YES</span>
+      <div class="arrow-down"><div class="arrow-line" style="height:10px"></div><div class="arrow-head"></div></div>
+      <div class="node node-light">
+        <div class="node-label" style="color:#f59e0b">■ LIGHT</div>
+        <div class="node-desc">참고만</div>
+        <div class="stat">해당: 5건/15</div>
+        <div class="stat">B:2 A:1 tie:1 poor:1</div>
+      </div>
+      <div class="overfit">
+        <strong>⚠️ 과적합 위험: 높음</strong><br>
+        "system → A 우세"라는 초기 가설과 달리 실제는 B:2 A:1 tie:1. <strong>system→OFF 변경 제안은 데이터와 불일치.</strong> 5건으로 규칙을 만드는 것 자체가 위험.
+      </div>
+    </div>
+    <div class="branch-arm" style="flex:2">
+      <span class="branch-label label-no">NO → 계속</span>
+      <div class="arrow-down"><div class="arrow-line" style="height:10px"></div><div class="arrow-head"></div></div>
+    </div>
+  </div>
+
+  <!-- 분기 4 -->
+  <div style="margin-top:.5rem">
+    <div class="step-num" style="text-align:center;display:block">분기 4</div>
+    <div class="node node-check">
+      <div class="node-label">혼합형? (≥2 카테고리 ≥0.25 AND primary < 0.6)</div>
+      <div class="node-desc">영향 전파가 여러 수준에 분산되어 있는가</div>
+      <div class="node-data">예: individual=0.4 sector=0.3 system=0.3 → primary(0.4) < 0.6, sig=3</div>
+    </div>
+  </div>
+
+  <div class="branch" style="margin-top:.5rem">
+    <div class="branch-arm">
+      <span class="branch-label label-yes">YES</span>
+      <div class="arrow-down"><div class="arrow-line" style="height:10px"></div><div class="arrow-head"></div></div>
+      <div class="node node-light">
+        <div class="node-label" style="color:#f59e0b">■ LIGHT</div>
+        <div class="node-desc">참고만</div>
+        <div class="stat">해당: ~3건/15</div>
+        <div class="stat">Jensen Huang 등 혼합형</div>
+      </div>
+      <div class="overfit">
+        <strong>⚠️ 과적합 위험: 높음</strong><br>
+        임계값 0.6과 0.25 모두 8건에서 경험적으로 도출. 특히 0.6은 Jensen Huang(0.4) 1건에서 결정. <strong>1건으로 임계값을 정하는 것은 과적합의 정의.</strong>
+      </div>
+    </div>
+    <div class="branch-arm" style="flex:2">
+      <span class="branch-label label-no">NO → 계속</span>
+      <div class="arrow-down"><div class="arrow-line" style="height:10px"></div><div class="arrow-head"></div></div>
+    </div>
+  </div>
+
+  <!-- 분기 5 -->
+  <div style="margin-top:.5rem">
+    <div class="step-num" style="text-align:center;display:block">분기 5</div>
+    <div class="node node-check">
+      <div class="node-label">compositeConfidence < 0.55?</div>
+      <div class="node-desc">신뢰도가 중간 수준인가</div>
+      <div class="node-data">0.55 경계: FedEx(0.55)=FULL 성공, Jensen(0.52)=LIGHT 적절</div>
+    </div>
+  </div>
+
+  <div class="branch" style="margin-top:.5rem">
+    <div class="branch-arm">
+      <span class="branch-label label-yes">YES</span>
+      <div class="arrow-down"><div class="arrow-line" style="height:10px"></div><div class="arrow-head"></div></div>
+      <div class="node node-light">
+        <div class="node-label" style="color:#f59e0b">■ LIGHT</div>
+        <div class="node-desc">참고만</div>
+        <div class="stat">해당: ~3건/15</div>
+      </div>
+      <div class="overfit">
+        <strong>⚠️ 과적합 위험: 중간</strong><br>
+        0.55 경계는 2건(FedEx 0.55, Jensen 0.52)에서 도출. 경계값 ±0.02에 결과가 달라지는 케이스가 있어 불안정.
+      </div>
+    </div>
+    <div class="branch-arm">
+      <span class="branch-label label-no">NO (≥0.55)</span>
+      <div class="arrow-down"><div class="arrow-line" style="height:10px"></div><div class="arrow-head"></div></div>
+      <div class="node node-full">
+        <div class="node-label" style="color:#10b981">■ FULL</div>
+        <div class="node-desc">전체 적용</div>
+        <div class="stat">해당: 2건/15</div>
+        <div class="stat stat-good">FedEx(0.55), Micron(0.60)</div>
+      </div>
+      <div class="overfit">
+        <strong>⚠️ 과적합 위험: 높음</strong><br>
+        FULL은 15건 중 2건만 도달. <strong>2건으로 "FULL에서 B가 항상 이긴다"고 결론내는 것은 통계적으로 무의미.</strong>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<hr>
+
+<!-- 분기별 통계 요약 -->
+<h2 style="font-size:1.2rem;margin:1.5rem 0 1rem;border-bottom:1px solid var(--border);padding-bottom:.5rem">분기별 15건 분포</h2>
+
+<table>
+  <thead>
+    <tr><th>분기</th><th>조건</th><th>결과</th><th>해당 건수</th><th>A-B 분포</th><th>근거 강도</th></tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><strong>분기 1</strong></td><td class="num">conf < 0.45</td><td style="color:#ef4444">OFF</td>
+      <td class="num">0건</td><td class="num">—</td>
+      <td style="color:var(--danger)">검증 불가 (발동 0회)</td>
+    </tr>
+    <tr>
+      <td><strong>분기 2</strong></td><td class="num">rumor + conf<0.55</td><td style="color:#ef4444">OFF</td>
+      <td class="num">2건</td><td class="num">B:1 poor:1</td>
+      <td style="color:var(--warn)">약함 (2건)</td>
+    </tr>
+    <tr>
+      <td><strong>분기 3</strong></td><td class="num">system</td><td style="color:#f59e0b">LIGHT</td>
+      <td class="num">5건</td><td class="num">B:2 A:1 tie:1 poor:1</td>
+      <td style="color:var(--warn)">혼재 (A우세 아님)</td>
+    </tr>
+    <tr>
+      <td><strong>분기 4</strong></td><td class="num">혼합형</td><td style="color:#f59e0b">LIGHT</td>
+      <td class="num">~3건</td><td class="num">혼재</td>
+      <td style="color:var(--danger)">매우 약함 (임계값 1건 기반)</td>
+    </tr>
+    <tr>
+      <td><strong>분기 5</strong></td><td class="num">conf < 0.55</td><td style="color:#f59e0b">LIGHT / <span style="color:#10b981">FULL</span></td>
+      <td class="num">~5건</td><td class="num">FULL 2건: B 2승</td>
+      <td style="color:var(--danger)">FULL 2건으로 결론 불가</td>
+    </tr>
+  </tbody>
+</table>
+
+<hr>
+
+<!-- 과적합 진단 요약 -->
+<div style="background:#450a0a22;border:2px solid #7f1d1d;border-radius:8px;padding:1.5rem;margin:1rem 0">
+  <h2 style="color:var(--danger);font-size:1.1rem;margin:0 0 1rem;border:none;padding:0">과적합 진단</h2>
+
+  <table>
+    <thead><tr><th>증상</th><th>현재 상태</th><th>심각도</th></tr></thead>
+    <tbody>
+      <tr>
+        <td>훈련/검증 데이터 동일</td>
+        <td>8건으로 도출 → 같은 8건으로 100% 일치 확인</td>
+        <td style="color:var(--danger)"><strong>높음</strong></td>
+      </tr>
+      <tr>
+        <td>표본 크기 부족</td>
+        <td>FULL 2건, OFF 2건, system 5건 — 각 분기 5건 미만</td>
+        <td style="color:var(--danger)"><strong>높음</strong></td>
+      </tr>
+      <tr>
+        <td>임계값 소수 데이터 의존</td>
+        <td>0.55는 2건, 0.6은 1건, 0.25는 경험적 직관</td>
+        <td style="color:var(--danger)"><strong>높음</strong></td>
+      </tr>
+      <tr>
+        <td>새 데이터에서 패턴 불일치</td>
+        <td>system에서 "A 우세" 가설 → 실제 B:2 A:1 (불일치)</td>
+        <td style="color:var(--warn)"><strong>중간</strong></td>
+      </tr>
+      <tr>
+        <td>FULL 게이트 발동 부족</td>
+        <td>15건 중 2건만 FULL → 핵심 게이트 미검증</td>
+        <td style="color:var(--warn)"><strong>중간</strong></td>
+      </tr>
+      <tr>
+        <td>A-B 평균 차이 노이즈 범위</td>
+        <td>평균 +0.09 (표준편차 0.94의 1/10)</td>
+        <td style="color:var(--warn)"><strong>중간</strong></td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div style="margin-top:1.2rem;font-size:.9rem;background:#0a0a0a;border-radius:6px;padding:1rem">
+    <strong>권장:</strong> 현재 5단계를 2단계(FULL vs OFF, 신뢰도 0.55 기준)로 단순화하고, 50건+ 데이터가 축적될 때까지 추가 분기를 동결. 임계값 튜닝은 30건 이상의 독립 검증 세트에서만 수행.
+  </div>
+</div>
+
+<hr>
+<p style="text-align:center;color:var(--muted);font-size:.78rem">Gate 5-Branch Decision Tree Visualization &nbsp;|&nbsp; 15-case analysis &nbsp;|&nbsp; 2026-03-23</p>
+
+</body>
+</html>
